@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Konsultasi — Medicare Consult</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/theme.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="assets/css/rx.css">
+</head>
+<body>
+<script src="assets/js/db.js"></script>
+<script src="assets/js/auth.js"></script>
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/consult-engine.js"></script>
+<script src="assets/js/rx.js"></script>
+<script src="assets/js/shell.js"></script>
+<script>
+    const ctx = MC.mountShell({ role: 'patient', active: 'consult', title: 'Konsultasi', eyebrow: 'Ruang Pasien' });
+    const user = ctx.user;
+    const comp = MC.profileCompleteness(user);
+    const params = new URLSearchParams(location.search);
+    let sessionParam = params.get('session');
+
+    const state = {
+        step: 1,
+        categoryId: null,
+        symptomIds: [],
+        sessionId: sessionParam || null,
+        busy: false,
+    };
+
+    /* ================================================================ views */
+    function render() {
+        if (sessionParam || state.sessionId) {
+            const session = MC.db.data.sessions.find((s) => s.id === state.sessionId);
+            if (!session) return renderStart();
+            return renderChat(session);
+        }
+        if (state.step === 2) return renderSymptoms();
+        renderStart();
+    }
+
+    function renderStart() {
+        const data = MC.db.data;
+        const cats = data.symptomCategories;
+
+        ctx.content.innerHTML = `
+        <div class="fade-up" style="display:grid;gap:1rem;max-width:920px;margin:0 auto">
+          ${!comp.complete ? gateBanner() : ''}
+          <div>
+            <div class="eyebrow">Langkah 1 dari 2</div>
+            <h2 style="font-size:1.25rem;font-weight:800;letter-spacing:-.03em;margin-top:.25rem">Apa yang sedang Anda rasakan?</h2>
+            <p class="hint" style="margin-top:.3rem">Pilih kelompok keluhan yang paling menggambarkan kondisi Anda. Bot penengah akan membantu mengarahkan ke dokter yang tepat.</p>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:.85rem">
+            ${cats
+                .map(
+                    (c) => `<button type="button" onclick="pickCategory('${c.id}')" class="card card-pad" style="text-align:left;cursor:pointer;border-width:1.5px;transition:all .16s" onmouseover="this.style.borderColor='var(--mc-primary)';this.style.transform='translateY(-2px)'" onmouseout="this.style.borderColor='var(--mc-line)';this.style.transform='none'">
+                  <span style="width:44px;height:44px;border-radius:13px;background:var(--mc-primary-light);color:var(--mc-primary);display:inline-flex;align-items:center;justify-content:center;margin-bottom:.75rem">${MC.icon(c.icon, 21)}</span>
+                  <div style="font-size:.95rem;font-weight:800;color:var(--mc-ink);margin-bottom:.3rem">${MC.escape(c.name)}</div>
+                  <p style="font-size:.75rem;color:var(--mc-muted);line-height:1.55">${MC.escape(c.description)}</p>
+                  <div style="margin-top:.8rem;display:flex;align-items:center;gap:.35rem;font-size:.7rem;font-weight:800;color:var(--mc-primary)">
+                    ${data.symptoms.filter((s) => s.categoryId === c.id).length} gejala tersedia ${MC.icon('arrow-right', 13)}
+                  </div>
+                </button>`
+                )
+                .join('')}
+          </div>
+          <div class="card-flat" style="padding:.9rem 1rem;display:flex;gap:.6rem;align-items:flex-start;background:#FFFBF2;border-color:#F6E3BD">
+            <span style="color:#A9640F;flex-shrink:0">${MC.icon('alert-triangle', 17)}</span>
+            <p style="font-size:.71rem;color:#8C6A31;line-height:1.55">Konsultasi ini untuk keluhan ringan–sedang. Untuk nyeri dada menjalar, sesak berat, atau penurunan kesadaran, segera hubungi <b>119</b>.</p>
+          </div>
+        </div>`;
+        MC.refreshIcons();
+    }
+
+    function gateBanner() {
+        return `<div class="card-flat" style="padding:.95rem 1.05rem;background:#FFFBF2;border-color:#F6E3BD;display:flex;gap:.7rem;align-items:flex-start;flex-wrap:wrap">
+          <span style="width:34px;height:34px;border-radius:11px;background:#FDF2E0;color:#A9640F;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0">${MC.icon('lock', 17)}</span>
+          <div style="flex:1;min-width:180px">
+            <div style="font-size:.8rem;font-weight:800;color:#8C5E11">Rekam medis belum lengkap (${comp.percent}%)</div>
+            <p style="font-size:.72rem;color:#99723A;margin-top:.15rem;line-height:1.5">Demi keselamatan klinis, lengkapi NIK, tanggal lahir, BB/TB, alergi obat, dan riwayat penyakit sebelum konsultasi.</p>
+          </div>
+          <a href="profile.html" class="btn btn-primary btn-sm" style="background:#A9640F;box-shadow:none">Lengkapi sekarang</a>
+        </div>`;
+    }
+
+    function renderSymptoms() {
+        const data = MC.db.data;
+        const cat = data.symptomCategories.find((c) => c.id === state.categoryId);
+        const list = data.symptoms.filter((s) => s.categoryId === state.categoryId);
+
+        ctx.content.innerHTML = `
+        <div class="fade-up" style="display:grid;gap:1rem;max-width:920px;margin:0 auto">
+          <div style="display:flex;align-items:center;gap:.6rem;flex-wrap:wrap">
+            <button class="btn btn-ghost btn-sm" onclick="backToStep1()">${MC.icon('arrow-left', 14)} Ganti kategori</button>
+            <span class="badge badge-teal">${MC.escape(cat.name)}</span>
+            <span class="badge badge-gray">Langkah 2 dari 2</span>
+          </div>
+
+          <div>
+            <h2 style="font-size:1.25rem;font-weight:800;letter-spacing:-.03em">Pilih gejala yang Anda alami</h2>
+            <p class="hint" style="margin-top:.3rem">Boleh pilih lebih dari satu. Pilih minimal satu agar bot dapat mengarahkan Anda ke dokter yang tepat.</p>
+          </div>
+
+          <div class="card card-pad">
+            <div style="display:flex;flex-wrap:wrap;gap:.45rem" id="symptomChips">
+              ${list
+                  .map(
+                      (s) => `<button type="button" class="chip" data-sym="${s.id}" onclick="toggleSymptom('${s.id}', this)">
+                    ${MC.icon(s.redFlag ? 'alert-triangle' : 'plus', 13)} ${MC.escape(s.name)}
+                  </button>`
+                  )
+                  .join('')}
+            </div>
+            <div class="divider" style="margin:1rem 0"></div>
+            <label class="label" for="complaint">Ceritakan keluhan Anda secara detail</label>
+            <textarea id="complaint" class="textarea" style="min-height:110px" placeholder="Contoh: Sudah 3 hari dada terasa agak sesak saat bernapas dan batuk berdahak kental kekuningan. Tidak ada demam tinggi, tetapi tenggorokan terasa sakit."></textarea>
+            <div style="display:flex;justify-content:space-between;gap:.6rem;margin-top:.4rem">
+              <span class="hint">Semakin detail, semakin akurat arahan dokter.</span>
+              <span class="hint" id="charCount">0 karakter</span>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:.55rem;justify-content:flex-end;flex-wrap:wrap">
+            <button class="btn btn-outline" onclick="backToStep1()">Batal</button>
+            <button class="btn btn-primary btn-lg" id="startBtn" onclick="startTriage()" ${!comp.complete ? 'disabled' : ''}>
+              ${MC.icon('send', 15)} Kirim ke Bot Penengah
+            </button>
+          </div>
+          ${!comp.complete ? `<p class="hint" style="text-align:right;color:#B92C2C">Tombol terkunci hingga profil rekam medis lengkap.</p>` : ''}
+        </div>`;
+
+        const ta = document.getElementById('complaint');
+        ta.addEventListener('input', () => {
+            document.getElementById('charCount').textContent = ta.value.length + ' karakter';
+        });
+        MC.refreshIcons();
+    }
+
+    /* ================================================================ chat */
+    function renderChat(session) {
+        const doc = MC.db.doctorById(session.doctorId);
+        const spec = doc ? MC.db.specById(doc.specId) : null;
+        const rx = MC.db.prescriptionBySession(session.id);
+        const isEmergency = session.status === 'EMERGENCY_REFERRED';
+        const isDone = session.status === 'COMPLETED';
+        const canEnd = session.status === 'IN_CHAT' && MC.engine.canFinalize(session);
+
+        ctx.content.innerHTML = `
+        <div class="fade-up" style="max-width:900px;margin:0 auto">
+          ${isEmergency ? emergencyCard(session) : ''}
+
+          <div class="card" style="overflow:hidden;display:flex;flex-direction:column;height:calc(100vh - 190px);min-height:520px">
+
+            <!-- header -->
+            <div style="padding:.8rem 1rem;border-bottom:1px solid var(--mc-line);display:flex;align-items:center;gap:.7rem;background:#fff;flex-wrap:wrap">
+              <a href="dashboard.html" class="btn btn-ghost btn-sm" style="padding:.35rem">${MC.icon('arrow-left', 16)}</a>
+              ${doc ? MC.avatarHtml(doc.name, 38) : `<span class="avatar" style="width:38px;height:38px;background:#FDF2E0;color:#A9640F">${MC.icon('stethoscope', 17)}</span>`}
+              <div style="flex:1;min-width:130px">
+                <div style="font-size:.84rem;font-weight:800;color:var(--mc-ink);display:flex;align-items:center;gap:.4rem">
+                  ${MC.escape(session.doctorName)}
+                  ${session.status === 'IN_CHAT' || session.status === 'IN_TRIAGE' ? `<span style="width:6px;height:6px;border-radius:999px;background:#2FA394;display:inline-block"></span>` : ''}
+                </div>
+                <div style="font-size:.66rem;color:var(--mc-muted)">
+                  ${isEmergency ? 'Rujukan darurat — alur bot dihentikan' : doc ? MC.escape(spec ? spec.name : doc.title) : 'Bot Penengah Triage'}
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;gap:.35rem;flex-wrap:wrap">
+                ${MC.badgeFor(session.status)}
+                <span class="badge badge-gray">${MC.escape(session.code)}</span>
+              </div>
+            </div>
+
+            <!-- messages -->
+            <div class="chat-scroll scroll-thin" id="chatScroll" style="flex:1;padding:1rem;background:linear-gradient(180deg,#FBFDFC,#F7FBFA)">
+              <div style="text-align:center;margin-bottom:1rem">
+                <span style="font-size:.62rem;color:var(--mc-muted);background:#fff;border:1px solid var(--mc-line);border-radius:999px;padding:.22rem .6rem">${MC.fmtDate(session.createdAt, 'long')} • ${MC.escape(session.code)}</span>
+              </div>
+              <div id="msgList">${session.messages.map((m) => bubble(m, session)).join('')}</div>
+              <div id="typingRow" style="display:none">${typingBubble(session)}</div>
+            </div>
+
+            <!-- composer -->
+            <div style="border-top:1px solid var(--mc-line);padding:.7rem .8rem;background:#fff">
+              ${
+                  isEmergency
+                      ? `<div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;justify-content:space-between">
+                          <span style="font-size:.74rem;color:#B92C2C;font-weight:700">${MC.icon('siren', 14)} Sesi dihentikan. Segera ke IGD terdekat.</span>
+                          <div style="display:flex;gap:.4rem">
+                            <a href="tel:119" class="btn btn-danger btn-sm">${MC.icon('phone', 13)} Hubungi 119</a>
+                            <a href="records.html" class="btn btn-outline btn-sm">Riwayat</a>
+                          </div>
+                        </div>`
+                      : isDone
+                      ? `<div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;justify-content:space-between">
+                          <span style="font-size:.74rem;color:var(--mc-primary);font-weight:750">${MC.icon('check-circle-2', 14)} Konsultasi selesai${rx ? ' • e-resep terbit' : ''}</span>
+                          <div style="display:flex;gap:.4rem;flex-wrap:wrap">
+                            ${rx ? `<button class="btn btn-primary btn-sm" onclick="openRx('${rx.id}')">${MC.icon('file-text', 13)} Lihat E-Resep</button>` : ''}
+                            <a href="consult.html" class="btn btn-outline btn-sm" onclick="sessionStorage.setItem('mcNewSession','1')">${MC.icon('plus', 13)} Konsultasi Baru</a>
+                          </div>
+                        </div>`
+                      : `<div style="display:flex;gap:.5rem;align-items:flex-end">
+                          <textarea id="chatInput" class="textarea" rows="1" placeholder="Ketik balasan Anda..." style="min-height:44px;max-height:130px;padding:.65rem .85rem"></textarea>
+                          <button class="btn btn-primary" id="sendBtn" onclick="sendMessage()" style="padding:.68rem .9rem" aria-label="Kirim">${MC.icon('send', 16)}</button>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;margin-top:.4rem;gap:.5rem;flex-wrap:wrap">
+                          <span class="hint">Dokter tidak meresepkan obat keras. Tekan Enter untuk kirim.</span>
+                          ${canEnd ? `<button class="btn btn-soft btn-sm" onclick="finishConsultation()">${MC.icon('check-check', 13)} Selesaikan Konsultasi</button>` : ''}
+                        </div>`
+              }
+            </div>
+          </div>
+
+          ${session.status === 'IN_TRIAGE' ? `<div class="card-flat" style="margin-top:.8rem;padding:.75rem .9rem;display:flex;gap:.55rem;align-items:center;background:#F4FBF9">
+            <span style="color:var(--mc-primary)">${MC.icon('info', 16)}</span>
+            <p style="font-size:.71rem;color:var(--mc-body);line-height:1.5">Bot Penengah sedang mengklarifikasi keluhan Anda. Setelah cukup, sesi otomatis dialihkan ke dokter spesialis yang sesuai.</p>
+          </div>` : ''}
+        </div>`;
+
+        if (!isEmergency && !isDone) {
+            const input = document.getElementById('chatInput');
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage();
+                }
+            });
+            input.addEventListener('input', () => {
+                input.style.height = 'auto';
+                input.style.height = Math.min(input.scrollHeight, 130) + 'px';
+            });
+            setTimeout(() => input.focus(), 120);
+        }
+        scrollChat(false);
+        MC.refreshIcons();
+    }
+
+    function bubble(m, session) {
+        const self = m.sender === 'patient';
+        const isSystem = m.sender === 'system';
+        if (isSystem) {
+            return `<div style="display:flex;justify-content:center;margin-bottom:.8rem">
+              <span style="background:#FFF8EA;border:1px solid #F6E3BD;color:#8C5E11;font-size:.7rem;border-radius:999px;padding:.3rem .7rem;font-weight:650;text-align:center">${MC.escape(m.text)}</span>
+            </div>`;
+        }
+        const isTriage = m.sender === 'triage';
+        const bubbleClass = self ? 'bubble-patient' : isTriage ? 'bubble-bot' : 'bubble-doctor';
+        const name = self ? 'Anda' : isTriage ? 'Asisten Triage' : session.doctorName;
+        const avatar = self ? MC.avatarHtml(session.patientName, 28) : isTriage
+            ? `<span class="avatar" style="width:28px;height:28px;background:#E8F4F2;color:#0D6E65">${MC.icon('activity', 14)}</span>`
+            : MC.avatarHtml(name, 28);
+
+        const rxMeta = m.meta && m.meta.rxNumber;
+        return `<div class="bubble-row" style="justify-content:${self ? 'flex-end' : 'flex-start'}">
+          ${!self ? avatar : ''}
+          <div style="max-width:min(78%,600px)">
+            <div style="font-size:.62rem;color:var(--mc-muted);font-weight:750;margin-bottom:.2rem;text-align:${self ? 'right' : 'left'}">${MC.escape(name)} • ${MC.fmtTime(m.at)}</div>
+            <div class="bubble ${bubbleClass}">
+              ${MC.escape(m.text)}
+              ${
+                  rxMeta
+                      ? `<div style="margin-top:.5rem"><button class="btn btn-sm" style="background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.3)" onclick="openRxByNumber('${MC.escape(rxMeta)}')">${MC.icon('file-text', 13)} Unduh E-Resep</button></div>`
+                      : ''
+              }
+            </div>
+          </div>
+          ${self ? avatar : ''}
+        </div>`;
+    }
+
+    function typingBubble(session) {
+        const isTriage = session.status === 'IN_TRIAGE';
+        return `<div class="bubble-row" style="justify-content:flex-start">
+          ${MC.avatarHtml(isTriage ? 'Asisten Triage' : session.doctorName, 28)}
+          <div class="bubble ${isTriage ? 'bubble-bot' : 'bubble-doctor'}" style="display:flex;align-items:center;gap:.4rem">
+            <span class="typing-dots"><i></i><i></i><i></i></span>
+            <span style="font-size:.68rem;color:var(--mc-muted)">${isTriage ? 'Asisten Triage' : MC.escape(session.doctorName)} sedang mengetik...</span>
+          </div>
+        </div>`;
+    }
+
+    function emergencyCard(session) {
+        return `<div class="card" style="border:1.5px solid #F3C7C7;background:linear-gradient(160deg,#FFF5F5,#fff);margin-bottom:.9rem;overflow:hidden">
+          <div style="padding:1rem 1.1rem;display:flex;gap:.75rem;align-items:flex-start;flex-wrap:wrap">
+            <span style="width:40px;height:40px;border-radius:12px;background:#FDECEC;color:#B92C2C;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0">${MC.icon('siren', 20)}</span>
+            <div style="flex:1;min-width:200px">
+              <div style="font-size:.92rem;font-weight:800;color:#B92C2C">Peringatan Medis — Rujukan Darurat</div>
+              <p style="font-size:.75rem;color:#8A4141;margin-top:.25rem;line-height:1.55">Keluhan Anda mengandung tanda bahaya. Konsultasi bot dihentikan demi keselamatan. Segera menuju IGD rumah sakit terdekat atau hubungi ambulans.</p>
+              <div style="display:flex;gap:.45rem;margin-top:.7rem;flex-wrap:wrap">
+                <a href="tel:119" class="btn btn-danger btn-sm">${MC.icon('phone', 13)} 119 Ambulans</a>
+                <a href="records.html" class="btn btn-outline btn-sm">${MC.icon('history', 13)} Riwayat</a>
+              </div>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function scrollChat(smooth) {
+        const el = document.getElementById('chatScroll');
+        if (!el) return;
+        el.scrollTo({ top: el.scrollHeight, behavior: smooth === false ? 'auto' : 'smooth' });
+    }
+
+    /* ================================================================ actions */
+    function pickCategory(id) {
+        state.categoryId = id;
+        state.step = 2;
+        state.symptomIds = [];
+        render();
+    }
+
+    function backToStep1() {
+        state.step = 1;
+        state.categoryId = null;
+        state.symptomIds = [];
+        render();
+    }
+
+    function toggleSymptom(id, el) {
+        const i = state.symptomIds.indexOf(id);
+        if (i === -1) state.symptomIds.push(id);
+        else state.symptomIds.splice(i, 1);
+        el.classList.toggle('selected', state.symptomIds.indexOf(id) !== -1);
+    }
+
+    function startTriage() {
+        const text = document.getElementById('complaint').value.trim();
+        if (!state.symptomIds.length && !text) {
+            MC.toast('Pilih minimal satu gejala atau tuliskan keluhan Anda.', 'warn');
+            return;
+        }
+        if (text.length < 10) {
+            MC.toast('Mohon uraikan keluhan minimal 10 karakter agar bot dapat menilai.', 'warn');
+            return;
+        }
+
+        const flags = MC.engine.detectRedFlags(text);
+        const btn = document.getElementById('startBtn');
+        btn.disabled = true;
+        btn.innerHTML = 'Membuat sesi...';
+
+        const session = MC.engine.startSession(user, {
+            categoryId: state.categoryId,
+            symptomIds: state.symptomIds,
+            complaint: text,
+        });
+
+        MC.engine.push(session, 'patient', text);
+
+        if (flags.isRedFlag) {
+            const data = MC.db.data;
+            const s = data.sessions.find((x) => x.id === session.id);
+            s.redFlag = true;
+            s.status = 'EMERGENCY_REFERRED';
+            s.triageSummary = 'Terdeteksi tanda bahaya: ' + flags.hits.join(', ');
+            s.messages.push({
+                id: MC.uid('msg'),
+                sender: 'triage',
+                text: `PERINGATAN MEDIS: keluhan Anda (${flags.hits.join(', ')}) termasuk tanda bahaya yang memerlukan penanganan segera. Konsultasi bot dihentikan. Segera menuju IGD terdekat atau hubungi 119.`,
+                at: new Date().toISOString(),
+            });
+            MC.store.write(data);
+            MC.db.log('Sistem Triage', 'RED_FLAG_DETECTED', `Sesi ${s.code}: ${flags.hits.join(', ')}.`, 'danger');
+            state.sessionId = session.id;
+            sessionParam = session.id;
+            render();
+            return;
+        }
+
+        MC.engine.push(session, 'triage', MC.engine.triageReply(MC.db.data.sessions.find((s) => s.id === session.id)));
+        MC.db.log(user.fullName, 'START_CONSULTATION', `Sesi ${session.code} dimulai.`, 'info');
+
+        state.sessionId = session.id;
+        sessionParam = session.id;
+        history.replaceState(null, '', 'consult.html?session=' + session.id);
+        render();
+    }
+
+    function sendMessage() {
+        if (state.busy) return;
+        const input = document.getElementById('chatInput');
+        if (!input) return;
+        const text = input.value.trim();
+        if (!text) return;
+
+        const data = MC.db.data;
+        const session = data.sessions.find((s) => s.id === state.sessionId);
+        if (!session) return;
+
+        input.value = '';
+        input.style.height = 'auto';
+
+        state.busy = true;
+        MC.engine.push(session, 'patient', text);
+
+        const flags = MC.engine.detectRedFlags(text);
+        const list = document.getElementById('msgList');
+        const fresh = MC.db.data.sessions.find((s) => s.id === state.sessionId);
+        list.innerHTML = fresh.messages.map((m) => bubble(m, fresh)).join('');
+        scrollChat();
+
+        if (flags.isRedFlag) {
+            const s = MC.db.data.sessions.find((x) => x.id === state.sessionId);
+            s.redFlag = true;
+            s.status = 'EMERGENCY_REFERRED';
+            s.messages.push({
+                id: MC.uid('msg'),
+                sender: 'triage',
+                text: `PERINGATAN MEDIS: Anda menyebutkan ${flags.hits.join(', ')}. Ini tanda bahaya. Konsultasi dihentikan — segera ke IGD terdekat atau hubungi 119.`,
+                at: new Date().toISOString(),
+            });
+            MC.store.write(MC.db.data);
+            MC.db.log('Sistem Triage', 'RED_FLAG_DETECTED', `Sesi ${s.code}: ${flags.hits.join(', ')}.`, 'danger');
+            state.busy = false;
+            render();
+            return;
+        }
+
+        showTyping(true);
+
+        const delay = 900 + Math.random() * 700;
+
+        setTimeout(() => {
+            const s = MC.db.data.sessions.find((x) => x.id === state.sessionId);
+            if (!s) return;
+
+            if (s.status === 'IN_TRIAGE') {
+                const triageTurns = s.messages.filter((m) => m.sender === 'triage').length;
+                if (triageTurns >= 3) {
+                    const cls = MC.engine.classify(s.complaint + ' ' + text, s.symptomIds);
+                    s.triageSummary = s.complaint;
+                    MC.statWrite();
+                    MC.engine.handover(s, cls.specId);
+                } else {
+                    MC.engine.push(s, 'triage', MC.engine.triageReply(s));
+                }
+            } else if (s.status === 'IN_CHAT') {
+                const reply = MC.engine.doctorReply(s, text);
+                MC.engine.push(s, 'doctor', reply);
+            }
+
+            const after = MC.db.data.sessions.find((x) => x.id === state.sessionId);
+            const nextBubble = after.messages[after.messages.length - 1];
+            const typingRow = document.getElementById('typingRow');
+            if (typingRow) {
+                typingRow.style.display = 'block';
+                typingRow.innerHTML = typingBubble(after);
+                scrollChat();
+            }
+
+            setTimeout(() => {
+                const s2 = MC.db.data.sessions.find((x) => x.id === state.sessionId);
+                if (!s2) return;
+                const listEl = document.getElementById('msgList');
+                if (listEl) listEl.innerHTML = s2.messages.map((m) => bubble(m, s2)).join('');
+                const tr = document.getElementById('typingRow');
+                if (tr) tr.style.display = 'none';
+                state.busy = false;
+                scrollChat();
+                if (s2.status === 'IN_CHAT' && MC.engine.canFinalize(s2)) {
+                    const composer = document.querySelector('#pageContent .card > div:last-child');
+                    render();
+                }
+                MC.refreshIcons();
+            }, 650);
+        }, delay);
+
+        function showTyping(on) {
+            const tr = document.getElementById('typingRow');
+            if (!tr) return;
+            tr.style.display = on ? 'block' : 'none';
+            if (on) {
+                tr.innerHTML = typingBubble(MC.db.data.sessions.find((s) => s.id === state.sessionId));
+                scrollChat();
+            }
+        }
+    }
+
+    function finishConsultation() {
+        const session = MC.db.data.sessions.find((s) => s.id === state.sessionId);
+        if (!session) return;
+        MC.confirm({
+            title: 'Selesaikan konsultasi?',
+            message: 'Setelah diselesaikan, dokter akan menerbitkan diagnosis kerja dan e-resep digital yang dapat Anda unduh. Sesi tidak dapat dilanjutkan.',
+            okText: 'Ya, terbitkan e-resep',
+        }).then((ok) => {
+            if (!ok) return;
+            const res = MC.engine.finalize(session);
+            if (!res.ok) {
+                MC.toast(res.message, 'error');
+                return;
+            }
+            if (res.conflicts && res.conflicts.length) {
+                MC.toast('Beberapa obat dihindari karena riwayat alergi: ' + res.conflicts.join(', '), 'warn');
+            }
+            render();
+            setTimeout(() => openRx(res.rx.id), 400);
+        });
+    }
+
+    function openRx(rxId) {
+        const rx = MC.db.data.prescriptions.find((r) => r.id === rxId);
+        if (!rx) return;
+        MC.rx.show(rx, { patient: user });
+    }
+
+    function openRxByNumber(num) {
+        const rx = MC.db.data.prescriptions.find((r) => r.rxNumber === num);
+        if (rx) openRx(rx.id);
+    }
+
+    MC.statWrite = function () {};
+
+    /* ================================================================ init */
+    if (sessionStorage.getItem('mcNewSession')) {
+        sessionStorage.removeItem('mcNewSession');
+        history.replaceState(null, '', 'consult.html');
+        state.sessionId = null;
+        sessionParam = null;
+    }
+
+    render();
+    if (ctx.comp && !ctx.comp.complete) {
+        /* still allow viewing an existing session, but prompt on start */
+    }
+</script>
+</body>
+</html>

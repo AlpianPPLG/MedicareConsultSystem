@@ -1,544 +1,534 @@
 <!DOCTYPE html>
-<html lang="id" class="scroll-smooth">
-
+<html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Masuk ke Medicare Consult — Portal Konsultasi Medis & Rekam Medis Digital</title>
-    <meta name="description"
-        content="Masuk ke portal Medicare Consult untuk berkonsultasi dengan dokter spesialis, mengakses resep digital resmi, dan memantau status kesehatan Anda.">
-
-    <!-- Google Fonts: Plus Jakarta Sans -->
+    <title>Masuk / Daftar — Medicare Consult</title>
+    <meta name="description" content="Portal Medicare Consult: masuk atau daftar akun pasien, dokter, dan administrator untuk konsultasi medis daring dan resep digital.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap"
-        rel="stylesheet">
-
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-
-    <!-- Lucide Icons CDN -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/theme.css">
     <script src="https://unpkg.com/lucide@latest"></script>
-
-    <!-- Tailwind Configuration matching Medicare Consult Dark Green Palette -->
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
-                    },
-                    colors: {
-                        carely: {
-                            primary: '#0D6E65',
-                            'primary-hover': '#09544D',
-                            'primary-dark': '#063D38',
-                            'primary-light': '#E8F4F2',
-                            mint: '#D1ECE6',
-                            dark: '#112320',
-                            surface: '#FFFFFF',
-                            muted: '#5A6B67',
-                            border: 'rgba(13, 110, 101, 0.08)',
-                            // Backward compatibility
-                            coral: '#0D6E65',
-                            'coral-hover': '#09544D',
-                            'coral-dark': '#063D38',
-                            'coral-light': '#E8F4F2',
-                            blush: '#D1ECE6',
-                        }
-                    },
-                    boxShadow: {
-                        'glow-coral': '0 20px 45px -12px rgba(13, 110, 101, 0.35)',
-                        'glow-green': '0 20px 45px -12px rgba(13, 110, 101, 0.35)',
-                        'float-widget': '0 16px 36px -10px rgba(0, 0, 0, 0.06), 0 2px 6px -1px rgba(0,0,0,0.02)',
-                        'pill-nav': '0 10px 30px -10px rgba(0, 0, 0, 0.05)',
-                        'soft-card': '0 24px 60px -15px rgba(13, 110, 101, 0.08), 0 4px 16px -2px rgba(0, 0, 0, 0.02)',
-                    },
-                    animation: {
-                        'float-slow': 'float 6s ease-in-out infinite',
-                        'float-delayed': 'float 7s ease-in-out 2s infinite',
-                        'pulse-subtle': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-                    },
-                    keyframes: {
-                        float: {
-                            '0%, 100%': { transform: 'translateY(0px)' },
-                            '50%': { transform: 'translateY(-10px)' },
-                        }
-                    }
-                }
-            }
-        }
-    </script>
-
     <style>
-        /* Background subtle grid pattern in dark green tint */
-        .bg-subtle-grid {
-            background-size: 52px 52px;
-            background-image:
-                linear-gradient(to right, rgba(13, 110, 101, 0.04) 1px, transparent 1px),
-                linear-gradient(to bottom, rgba(13, 110, 101, 0.04) 1px, transparent 1px);
-        }
-
-        /* Ambient radiant radial glow */
-        .hero-glow {
-            background: radial-gradient(circle at 80% 25%, rgba(13, 110, 101, 0.16) 0%, rgba(209, 236, 230, 0.28) 35%, rgba(251, 253, 252, 0.05) 70%, transparent 100%);
-        }
-
-        .cta-glow {
-            background: radial-gradient(circle at 50% 50%, rgba(13, 110, 101, 0.14) 0%, rgba(209, 236, 230, 0.2) 50%, transparent 80%);
-        }
+        .auth-card { background:#fff;border:1px solid var(--mc-line);border-radius:26px;box-shadow:0 30px 70px -40px rgba(6,61,56,.5);overflow:hidden; }
+        .auth-tab { flex:1;padding:.55rem .6rem;border-radius:999px;font-size:.8rem;font-weight:750;color:var(--mc-muted);background:transparent;border:0;cursor:pointer;transition:all .16s ease; }
+        .auth-tab.active { background:#fff;color:var(--mc-primary);box-shadow:0 6px 16px -10px rgba(13,110,101,.55); }
+        .role-card { border:1.5px solid var(--mc-line);border-radius:16px;padding:.7rem .55rem;background:#fff;cursor:pointer;transition:all .16s ease;text-align:center;flex:1;min-width:0; }
+        .role-card:hover { border-color:var(--mc-mint);background:#FCFFFE; }
+        .role-card.selected { border-color:var(--mc-primary);background:var(--mc-primary-light);box-shadow:0 10px 24px -18px rgba(13,110,101,.9); }
+        .role-card .ico { width:30px;height:30px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;background:#F1F6F5;color:var(--mc-primary);margin-bottom:.32rem; }
+        .role-card.selected .ico { background:var(--mc-primary);color:#fff; }
+        .pw-strength { height:4px;border-radius:999px;background:#EDF3F1;overflow:hidden;display:flex;gap:2px;margin-top:.4rem; }
+        .pw-strength i { flex:1;background:#E3EAE8;border-radius:999px;transition:background .2s ease; }
     </style>
 </head>
+<body style="min-height:100vh;display:flex;flex-direction:column">
+<div class="mc-ambient"></div>
+<div class="mc-dot-grid"></div>
 
-<body class="bg-[#FCFDFC] text-gray-900 font-sans antialiased selection:bg-[#D1ECE6] selection:text-[#0D6E65] min-h-screen flex flex-col relative overflow-x-hidden">
 
-    <!-- Ambient Glow & Grid -->
-    <div class="fixed inset-0 bg-subtle-grid pointer-events-none -z-20"></div>
-    <div class="fixed inset-0 hero-glow pointer-events-none -z-10"></div>
+<header style="position:relative;z-index:2;padding:1rem 1.1rem">
+    <div style="max-width:1180px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:.7rem">
+        <a href="index.html" style="display:flex;align-items:center;gap:.6rem;text-decoration:none">
+            <span style="width:34px;height:34px;border-radius:11px;background:var(--mc-primary);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:17px">+</span>
+            <span style="display:flex;flex-direction:column;line-height:1.15">
+                <span style="font-weight:800;font-size:.95rem;letter-spacing:-.02em;color:var(--mc-ink)">Medicare</span>
+                <span style="font-size:.6rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--mc-muted)">Consult</span>
+            </span>
+        </a>
+        <a href="index.html" class="btn btn-outline btn-sm"><i data-lucide="arrow-left" style="width:14px;height:14px"></i> Beranda</a>
+    </div>
+</header>
 
-    <!-- ========================================================================= -->
-    <!-- NAVIGATION BAR -->
-    <!-- ========================================================================= -->
-    <header class="w-full z-50 px-4 sm:px-8 py-5">
-        <div class="max-w-7xl mx-auto flex items-center justify-between">
-            <!-- Brand Logo -->
-            <a href="index2.html" class="flex items-center gap-2.5 group">
-                <div class="w-8 h-8 rounded-lg bg-[#0D6E65] text-white flex items-center justify-center font-bold text-lg shadow-sm">
-                    +
+<main style="position:relative;z-index:1;flex:1;display:flex;align-items:center;justify-content:center;padding:.5rem 1rem 2rem">
+    <div style="width:100%;max-width:1060px;display:grid;grid-template-columns:1fr;gap:1.6rem;align-items:center" class="auth-grid">
+
+        <!-- ============ FORM ============ -->
+        <section class="auth-card fade-up">
+            <div style="padding:1.25rem 1.35rem 1.1rem;border-bottom:1px solid var(--mc-line);background:linear-gradient(180deg,#FBFDFC,#fff)">
+                <div class="eyebrow" style="margin-bottom:.3rem">Portal Telemedicine</div>
+                <h1 id="authTitle" style="font-size:1.32rem;font-weight:800;letter-spacing:-.03em;color:var(--mc-ink)">Selamat datang kembali</h1>
+                <p id="authSub" class="hint" style="margin-top:.3rem">Masuk untuk melanjutkan konsultasi, resep digital, dan rekam medis Anda.</p>
+
+                <div style="display:flex;gap:.25rem;background:#F0F5F4;padding:.25rem;border-radius:999px;margin-top:1rem">
+                    <button type="button" class="auth-tab active" id="tabLogin" onclick="switchMode('login')">Masuk</button>
+                    <button type="button" class="auth-tab" id="tabRegister" onclick="switchMode('register')">Daftar Akun</button>
                 </div>
-                <span class="tracking-tight text-xl font-extrabold text-[#112320] group-hover:opacity-90 transition">
-                    Medicare Consult
+            </div>
+
+            <!-- LOGIN -->
+            <form id="loginForm" onsubmit="handleLogin(event)" style="padding:1.15rem 1.35rem 1.35rem;display:grid;gap:.85rem">
+                <div>
+                    <span class="label">Masuk sebagai</span>
+                    <div style="display:flex;gap:.5rem" id="loginRoles">
+                        <button type="button" class="role-card selected" data-role="patient">
+                            <span class="ico"><i data-lucide="user-round" style="width:15px;height:15px"></i></span>
+                            <span style="display:block;font-size:.74rem;font-weight:800;color:var(--mc-ink)">Pasien</span>
+                        </button>
+                        <button type="button" class="role-card" data-role="doctor">
+                            <span class="ico"><i data-lucide="stethoscope" style="width:15px;height:15px"></i></span>
+                            <span style="display:block;font-size:.74rem;font-weight:800;color:var(--mc-ink)">Dokter</span>
+                        </button>
+                        <button type="button" class="role-card" data-role="admin">
+                            <span class="ico"><i data-lucide="shield-check" style="width:15px;height:15px"></i></span>
+                            <span style="display:block;font-size:.74rem;font-weight:800;color:var(--mc-ink)">Admin</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="loginEmail" class="label" id="loginEmailLabel">Email atau NIK</label>
+                    <div style="position:relative">
+                        <span style="position:absolute;left:.85rem;top:50%;transform:translateY(-50%);color:#93A19D"><i data-lucide="mail" style="width:15px;height:15px"></i></span>
+                        <input id="loginEmail" class="input" type="text" autocomplete="username" placeholder="andi.pratama@medicare.id" style="padding-left:2.45rem" required>
+                    </div>
+                </div>
+
+                <div>
+                    <div style="display:flex;align-items:center;justify-content:space-between">
+                        <label for="loginPass" class="label">Kata sandi</label>
+                        <button type="button" onclick="forgotPassword()" style="font-size:.7rem;font-weight:750;color:var(--mc-primary);background:none;border:0;cursor:pointer">Lupa sandi?</button>
+                    </div>
+                    <div style="position:relative">
+                        <span style="position:absolute;left:.85rem;top:50%;transform:translateY(-50%);color:#93A19D"><i data-lucide="lock" style="width:15px;height:15px"></i></span>
+                        <input id="loginPass" class="input" type="password" autocomplete="current-password" placeholder="••••••••" style="padding-left:2.45rem;padding-right:2.6rem" required>
+                        <button type="button" onclick="togglePw('loginPass', this)" style="position:absolute;right:.5rem;top:50%;transform:translateY(-50%);background:none;border:0;cursor:pointer;color:#93A19D;padding:.3rem" aria-label="Lihat sandi">
+                            <i data-lucide="eye" style="width:15px;height:15px"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:.5rem">
+                    <label style="display:flex;align-items:center;gap:.45rem;font-size:.74rem;color:var(--mc-body);cursor:pointer">
+                        <input type="checkbox" id="rememberMe" class="checkbox" checked> Ingat saya (30 hari)
+                    </label>
+                    <span style="font-size:.66rem;color:var(--mc-muted)">Sesi lokal</span>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-lg btn-block" id="loginBtn" style="margin-top:.15rem">
+                    <span id="loginBtnText">Masuk ke Portal</span>
+                    <i data-lucide="arrow-right" style="width:16px;height:16px" id="loginBtnIcon"></i>
+                </button>
+
+                <div id="loginAlert" style="display:none;border-radius:12px;padding:.6rem .75rem;font-size:.74rem;font-weight:600;line-height:1.45"></div>
+
+                <div style="border-top:1px solid var(--mc-line);margin-top:.25rem;padding-top:.85rem">
+                    <div style="font-size:.64rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--mc-muted);margin-bottom:.5rem">Akun demo siap pakai</div>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.4rem" id="demoAccounts"></div>
+                </div>
+            </form>
+
+            <!-- REGISTER -->
+            <form id="registerForm" onsubmit="handleRegister(event)" style="padding:1.15rem 1.35rem 1.35rem;display:none;gap:.8rem">
+                <div>
+                    <span class="label">Daftar sebagai</span>
+                    <div style="display:flex;gap:.5rem" id="registerRoles">
+                        <button type="button" class="role-card selected" data-role="patient">
+                            <span class="ico"><i data-lucide="user-round" style="width:15px;height:15px"></i></span>
+                            <span style="display:block;font-size:.74rem;font-weight:800;color:var(--mc-ink)">Pasien</span>
+                        </button>
+                        <button type="button" class="role-card" data-role="doctor">
+                            <span class="ico"><i data-lucide="stethoscope" style="width:15px;height:15px"></i></span>
+                            <span style="display:block;font-size:.74rem;font-weight:800;color:var(--mc-ink)">Dokter</span>
+                        </button>
+                        <button type="button" class="role-card" data-role="admin">
+                            <span class="ico"><i data-lucide="shield-check" style="width:15px;height:15px"></i></span>
+                            <span style="display:block;font-size:.74rem;font-weight:800;color:var(--mc-ink)">Admin</span>
+                        </button>
+                    </div>
+                    <p class="hint" id="roleHint" style="margin-top:.4rem">Akun pasien langsung aktif. Lengkapi rekam medis setelah masuk.</p>
+                </div>
+
+                <div>
+                    <label for="regName" class="label">Nama lengkap</label>
+                    <input id="regName" class="input" placeholder="Nama sesuai KTP" autocomplete="name" required>
+                </div>
+
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem">
+                    <div>
+                        <label for="regEmail" class="label">Email</label>
+                        <input id="regEmail" class="input" type="email" placeholder="nama@email.com" autocomplete="email" required>
+                    </div>
+                    <div>
+                        <label for="regPhone" class="label">No. WhatsApp</label>
+                        <input id="regPhone" class="input" placeholder="0812xxxxxxx" inputmode="tel">
+                    </div>
+                </div>
+
+                <div id="doctorFields" style="display:none;gap:.6rem;grid-template-columns:1fr 1fr">
+                    <div>
+                        <label for="regSpec" class="label">Spesialisasi</label>
+                        <select id="regSpec" class="select"></select>
+                    </div>
+                    <div>
+                        <label for="regSip" class="label">No. SIP</label>
+                        <input id="regSip" class="input" placeholder="SIP.440/xxx">
+                    </div>
+                    <div style="grid-column:1/-1">
+                        <label for="regAbout" class="label">Ringkasan praktik</label>
+                        <textarea id="regAbout" class="textarea" placeholder="Fokus layanan, pengalaman, dan pendekatan konsultasi." style="min-height:70px"></textarea>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="regPass" class="label">Kata sandi</label>
+                    <input id="regPass" class="input" type="password" placeholder="Minimal 8 karakter" autocomplete="new-password" required>
+                    <div class="pw-strength" id="pwStrength"><i></i><i></i><i></i><i></i></div>
+                    <p class="hint" id="pwHint" style="margin-top:.3rem">Gunakan minimal 8 karakter dengan huruf dan angka.</p>
+                </div>
+
+                <div>
+                    <label for="regPass2" class="label">Konfirmasi kata sandi</label>
+                    <input id="regPass2" class="input" type="password" placeholder="Ulangi kata sandi" autocomplete="new-password" required>
+                </div>
+
+                <label style="display:flex;align-items:flex-start;gap:.5rem;font-size:.72rem;color:var(--mc-body);line-height:1.5;cursor:pointer">
+                    <input type="checkbox" id="regTerms" class="checkbox" style="margin-top:.15rem" required>
+                    <span>Saya menyetujui ketentuan layanan dan memahami bahwa Medicare Consult adalah layanan asesmen awal, bukan pengganti pemeriksaan fisik.</span>
+                </label>
+
+                <button type="submit" class="btn btn-primary btn-lg btn-block" id="regBtn">
+                    <span id="regBtnText">Buat Akun</span>
+                    <i data-lucide="arrow-right" style="width:16px;height:16px"></i>
+                </button>
+
+                <div id="regAlert" style="display:none;border-radius:12px;padding:.6rem .75rem;font-size:.74rem;font-weight:600;line-height:1.45"></div>
+            </form>
+        </section>
+
+        <!-- ============ SHOWCASE ============ -->
+        <aside class="auth-aside" style="display:none">
+            <div style="display:inline-flex;align-items:center;gap:.55rem;background:#fff;border:1px solid var(--mc-line);border-radius:999px;padding:.35rem .7rem .35rem .4rem;box-shadow:var(--mc-shadow-card);margin-bottom:1rem">
+                <div style="display:flex">
+                    <span class="avatar" style="width:24px;height:24px;font-size:9px;background:#0D6E65;color:#fff;border:2px solid #fff">DR</span>
+                    <span class="avatar" style="width:24px;height:24px;font-size:9px;background:#14554E;color:#fff;border:2px solid #fff;margin-left:-7px">DF</span>
+                    <span class="avatar" style="width:24px;height:24px;font-size:9px;background:#237A6C;color:#fff;border:2px solid #fff;margin-left:-7px">MC</span>
+                </div>
+                <span style="font-size:.7rem;font-weight:800;color:var(--mc-ink)">4.9/5</span>
+                <span style="color:#E8A33D;font-size:.68rem">★★★★★</span>
+                <span style="font-size:.68rem;color:var(--mc-muted)">100K+ pengguna</span>
+            </div>
+
+            <h2 style="font-size:2rem;line-height:1.14;font-weight:800;letter-spacing:-.035em;color:var(--mc-ink)">
+                Care that starts with <span style="color:var(--mc-primary)">simplicity</span><br>and <span style="text-decoration:underline;text-decoration-color:var(--mc-mint);text-decoration-thickness:5px;text-underline-offset:3px">trust</span>.
+            </h2>
+            <p style="font-size:.82rem;color:var(--mc-muted);line-height:1.65;margin-top:.7rem;max-width:380px">
+                Satu portal terpadu untuk triage keluhan, konsultasi dokter spesialis, e-resep ber-QR, dan rekam medis digital yang aman.
+            </p>
+
+            <div style="display:grid;gap:.6rem;margin-top:1.2rem">
+                <div style="background:linear-gradient(135deg,#0D6E65,#085049);border-radius:20px;padding:1rem;color:#fff;box-shadow:0 24px 50px -30px rgba(13,110,101,.95)">
+                    <div style="display:flex;align-items:center;gap:.55rem">
+                        <span class="avatar" style="width:32px;height:32px;font-size:11px;background:rgba(255,255,255,.2);color:#fff">DF</span>
+                        <div style="flex:1;min-width:0">
+                            <div style="font-size:.82rem;font-weight:800">dr. Farah, Sp.P</div>
+                            <div style="font-size:.66rem;color:rgba(255,255,255,.8)">Spesialis Pulmonologi & Respirasi</div>
+                        </div>
+                        <span class="badge" style="background:rgba(255,255,255,.18);color:#fff;font-size:.58rem"><span class="dot" style="background:#7BE3B0"></span>Online</span>
+                    </div>
+                    <div style="border-top:1px solid rgba(255,255,255,.2);margin-top:.7rem;padding-top:.6rem;display:flex;justify-content:space-between;font-size:.64rem;color:rgba(255,255,255,.88)">
+                        <span>Praktik 09:00–14:00</span><span>Terverifikasi SIP</span>
+                    </div>
+                </div>
+
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem">
+                    <div class="card-flat" style="padding:.8rem">
+                        <div style="font-size:1.15rem;font-weight:800;color:var(--mc-ink)">1.250</div>
+                        <div style="font-size:.66rem;color:var(--mc-muted)">Konsultasi selesai</div>
+                        <div style="font-size:.62rem;font-weight:800;color:var(--mc-primary);margin-top:.35rem">▲ 5.8% minggu ini</div>
+                    </div>
+                    <div class="card-flat" style="padding:.8rem">
+                        <div style="font-size:1.15rem;font-weight:800;color:var(--mc-ink)">3,2 mnt</div>
+                        <div style="font-size:.66rem;color:var(--mc-muted)">Rata-rata triage</div>
+                        <div style="font-size:.62rem;font-weight:800;color:var(--mc-primary);margin-top:.35rem">24/7 tersedia</div>
+                    </div>
+                </div>
+
+                <div class="card-flat" style="padding:.75rem .85rem;display:flex;align-items:center;gap:.6rem">
+                    <span style="width:34px;height:34px;border-radius:10px;background:var(--mc-primary-light);color:var(--mc-primary);display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:.8rem">Rx</span>
+                    <div style="flex:1;min-width:0">
+                        <div style="font-size:.74rem;font-weight:800;color:var(--mc-ink)">E-Resep digital ber-QR</div>
+                        <div style="font-size:.64rem;color:var(--mc-muted)">Siap cetak & tebus di apotek</div>
+                    </div>
+                    <span class="badge badge-teal" style="font-size:.58rem">PDF</span>
+                </div>
+            </div>
+        </aside>
+    </div>
+</main>
+
+<footer style="position:relative;z-index:1;padding:1rem;text-align:center;font-size:.66rem;color:#93A19D">
+    © 2026 Medicare Consult • Data demo disimpan di localStorage perangkat Anda
+</footer>
+
+<script src="assets/js/db.js"></script>
+<script src="assets/js/auth.js"></script>
+<script src="assets/js/ui.js"></script>
+<script>
+    let mode = 'login';
+    let loginRole = 'patient';
+    let registerRole = 'patient';
+
+    const DEMO = [
+        { role: 'patient', label: 'Andi Pratama', sub: 'Pasien • profil lengkap', email: 'andi.pratama@medicare.id', pass: 'AndiMedicare2026!' },
+        { role: 'patient', label: 'Bagus Saputra', sub: 'Pasien • profil belum lengkap', email: 'bagus.saputra@medicare.id', pass: 'BagusMedicare2026!' },
+        { role: 'doctor', label: 'dr. Farah, Sp.P', sub: 'Dokter • Spesialis Paru', email: 'farah@medicare.id', pass: 'Dokter2026!' },
+        { role: 'admin', label: 'Sultan Admin', sub: 'Administrator sistem', email: 'admin@medicare.id', pass: 'Admin2026!' },
+    ];
+
+    function initDemoAccounts() {
+        document.getElementById('demoAccounts').innerHTML = DEMO.map(
+            (d, i) => `<button type="button" onclick="useDemo(${i})" style="display:flex;align-items:center;gap:.45rem;border:1px solid var(--mc-line);background:#fff;border-radius:11px;padding:.42rem .55rem;cursor:pointer;text-align:left;transition:all .15s">
+                <span class="avatar" style="width:24px;height:24px;font-size:9px">${MC.initials(d.label)}</span>
+                <span style="min-width:0">
+                  <span style="display:block;font-size:.67rem;font-weight:800;color:var(--mc-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${d.label}</span>
+                  <span style="display:block;font-size:.58rem;color:var(--mc-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${d.sub}</span>
                 </span>
-            </a>
+            </button>`
+        ).join('');
+    }
 
-            <!-- Quick Navigation Pills -->
-            <div class="flex items-center space-x-3">
-                <a href="index.html"
-                    class="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-gray-700 bg-white/90 hover:bg-white backdrop-blur-md rounded-full border border-gray-200/80 shadow-sm hover:shadow transition-all">
-                    <i data-lucide="arrow-left" class="w-4 h-4 text-[#0D6E65]"></i>
-                    <span>Kembali ke Beranda</span>
-                </a>
-            </div>
-        </div>
-    </header>
+    function useDemo(i) {
+        const d = DEMO[i];
+        switchMode('login');
+        setLoginRole(d.role, true);
+        document.getElementById('loginEmail').value = d.email;
+        document.getElementById('loginPass').value = d.pass;
+        MC.toast(`Kredensial ${d.label} terisi. Klik Masuk.`, 'info');
+    }
 
-    <!-- ========================================================================= -->
-    <!-- MAIN AUTH CONTAINER -->
-    <!-- ========================================================================= -->
-    <main class="flex-grow flex items-center justify-center px-4 sm:px-6 lg:px-8 py-6 md:py-12">
-        <div class="max-w-6xl w-full grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+    function switchMode(next) {
+        mode = next;
+        document.getElementById('loginForm').style.display = next === 'login' ? 'grid' : 'none';
+        document.getElementById('registerForm').style.display = next === 'register' ? 'grid' : 'none';
+        document.getElementById('tabLogin').classList.toggle('active', next === 'login');
+        document.getElementById('tabRegister').classList.toggle('active', next === 'register');
+        document.getElementById('authTitle').textContent = next === 'login' ? 'Selamat datang kembali' : 'Buat akun Medicare';
+        document.getElementById('authSub').textContent =
+            next === 'login'
+                ? 'Masuk untuk melanjutkan konsultasi, resep digital, dan rekam medis Anda.'
+                : 'Pilih peran, isi data, dan akun Anda langsung tersimpan di perangkat ini.';
+    }
 
-            <!-- ========================================================================= -->
-            <!-- LEFT COLUMN: FORM LOGIN CARD -->
-            <!-- ========================================================================= -->
-            <div class="lg:col-span-6 w-full">
-                <div class="bg-white/95 backdrop-blur-xl rounded-[32px] p-8 sm:p-10 border border-gray-200/80 shadow-soft-card relative overflow-hidden">
-                    
-                    <!-- Decorative subtle accent bar -->
-                    <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[#0D6E65] to-[#09544D]"></div>
-
-                    <!-- Header Content -->
-                    <div class="mb-6">
-                        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#E8F4F2] text-[#0D6E65] text-xs font-bold tracking-wide uppercase mb-3">
-                            <span class="w-2 h-2 rounded-full bg-[#0D6E65] animate-ping"></span>
-                            Portal Medicare Consult
-                        </div>
-                        <h1 class="text-2xl sm:text-3xl font-extrabold text-[#112320] tracking-tight">
-                            Selamat Datang Kembali
-                        </h1>
-                        <p class="text-sm text-gray-500 mt-1.5">
-                            Masuk untuk mengakses konsultasi dokter spesialis, riwayat resep digital, dan dasbor rekam medis Anda.
-                        </p>
-                    </div>
-
-                    <!-- Role Switcher Pill -->
-                    <div class="mb-6 p-1.5 bg-gray-100/90 rounded-2xl flex items-center gap-1">
-                        <button type="button" id="role-patient" onclick="setRole('patient')"
-                            class="flex-1 py-2 text-xs sm:text-sm font-bold rounded-xl transition-all shadow-sm bg-white text-[#0D6E65]">
-                            Pasien / Pribadi
-                        </button>
-                        <button type="button" id="role-clinic" onclick="setRole('clinic')"
-                            class="flex-1 py-2 text-xs sm:text-sm font-semibold rounded-xl transition-all text-gray-500 hover:text-[#112320]">
-                            Klinik & Tenaga Medis
-                        </button>
-                    </div>
-
-                    <!-- Quick Autofill Demo Button -->
-                    <div class="mb-5 p-3 rounded-2xl bg-[#E8F4F2] border border-[#D1ECE6] flex items-center justify-between text-xs">
-                        <div class="flex items-center gap-2 text-[#0D6E65]">
-                            <i data-lucide="sparkles" class="w-4 h-4 text-[#0D6E65]"></i>
-                            <span>Akun Demo: <b>Andi Pratama (Pasien)</b></span>
-                        </div>
-                        <button type="button" onclick="fillDemoData()"
-                            class="px-3 py-1 bg-[#0D6E65] hover:bg-[#09544D] text-white font-semibold rounded-lg transition active:scale-95 shadow-sm">
-                            Isi Otomatis
-                        </button>
-                    </div>
-
-                    <!-- Login Form -->
-                    <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
-                        
-                        <!-- Input Identifier (Email / NIK) -->
-                        <div>
-                            <label for="identifier" id="label-identifier" class="block text-xs font-semibold text-gray-700 mb-1.5">
-                                Email atau Nomor Induk Kependudukan (NIK)
-                            </label>
-                            <div class="relative">
-                                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
-                                    <i data-lucide="mail" id="icon-identifier" class="w-4 h-4"></i>
-                                </div>
-                                <input type="text" id="identifier" name="identifier" required
-                                    placeholder="contoh: andi.pratama@medicare.id"
-                                    class="w-full pl-10 pr-4 py-3 bg-gray-50/50 hover:bg-white focus:bg-white border border-gray-200 rounded-2xl text-sm font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#0D6E65]/25 focus:border-[#0D6E65] transition">
-                            </div>
-                        </div>
-
-                        <!-- Input Password -->
-                        <div>
-                            <div class="flex items-center justify-between mb-1.5">
-                                <label for="password" class="block text-xs font-semibold text-gray-700">
-                                    Kata Sandi
-                                </label>
-                                <a href="javascript:void(0)" onclick="forgotPasswordAlert()"
-                                    class="text-xs font-semibold text-[#0D6E65] hover:underline">
-                                    Lupa kata sandi?
-                                </a>
-                            </div>
-                            <div class="relative">
-                                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
-                                    <i data-lucide="lock" class="w-4 h-4"></i>
-                                </div>
-                                <input type="password" id="password" name="password" required
-                                    placeholder="••••••••••••"
-                                    class="w-full pl-10 pr-11 py-3 bg-gray-50/50 hover:bg-white focus:bg-white border border-gray-200 rounded-2xl text-sm font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#0D6E65]/25 focus:border-[#0D6E65] transition">
-                                <button type="button" onclick="togglePasswordVisibility()"
-                                    class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-gray-400 hover:text-gray-600 focus:outline-none"
-                                    aria-label="Toggle password visibility">
-                                    <i data-lucide="eye" id="togglePasswordIcon" class="w-4 h-4"></i>
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- Remember Me & Policy -->
-                        <div class="flex items-center justify-between pt-1">
-                            <label class="flex items-center cursor-pointer select-none">
-                                <input type="checkbox" id="rememberMe"
-                                    class="w-4 h-4 text-[#0D6E65] rounded border-gray-300 focus:ring-[#0D6E65]/40 accent-[#0D6E65] transition">
-                                <span class="ml-2.5 text-xs font-medium text-gray-600">Ingat saya di perangkat ini</span>
-                            </label>
-                            <span class="text-[11px] text-gray-400">Sesi aman 30 hari</span>
-                        </div>
-
-                        <!-- Submit Button -->
-                        <div class="pt-2">
-                            <button type="submit" id="btnSubmit"
-                                class="w-full py-3.5 px-6 rounded-2xl bg-[#0D6E65] hover:bg-[#09544D] text-white font-bold text-sm tracking-wide shadow-glow-green hover:shadow-lg transition-all transform active:scale-[0.98] flex items-center justify-center gap-2">
-                                <span id="btnSubmitText">Masuk ke Akun Saya</span>
-                                <i data-lucide="arrow-right" id="btnSubmitIcon" class="w-4 h-4"></i>
-                                <span id="btnSpinner" class="hidden animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full"></span>
-                            </button>
-                        </div>
-                    </form>
-
-                    <!-- Feedback Alert Box (Hidden by default) -->
-                    <div id="alertBox" class="hidden mt-4 p-3.5 rounded-2xl text-xs font-medium flex items-start gap-2.5 transition-all">
-                        <i data-lucide="info" id="alertIcon" class="w-4 h-4 flex-shrink-0 mt-0.5"></i>
-                        <span id="alertMessage"></span>
-                    </div>
-
-                    <!-- Divider -->
-                    <div class="relative my-6">
-                        <div class="absolute inset-0 flex items-center">
-                            <div class="w-full border-t border-gray-200"></div>
-                        </div>
-                        <div class="relative flex justify-center text-xs">
-                            <span class="px-3 bg-white text-gray-400 font-medium">atau masuk dengan</span>
-                        </div>
-                    </div>
-
-                    <!-- Social Logins -->
-                    <div class="grid grid-cols-2 gap-3">
-                        <button type="button" onclick="simulateOAuth('Google')"
-                            class="flex items-center justify-center gap-2 py-2.5 px-4 bg-white hover:bg-gray-50 border border-gray-200 rounded-2xl text-xs font-semibold text-gray-700 hover:text-gray-900 transition-all shadow-sm active:scale-95">
-                            <svg class="w-4 h-4" viewBox="0 0 24 24">
-                                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
-                                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
-                            </svg>
-                            <span>Google</span>
-                        </button>
-                        <button type="button" onclick="simulateOAuth('WhatsApp OTP')"
-                            class="flex items-center justify-center gap-2 py-2.5 px-4 bg-white hover:bg-gray-50 border border-gray-200 rounded-2xl text-xs font-semibold text-gray-700 hover:text-gray-900 transition-all shadow-sm active:scale-95">
-                            <span class="w-4 h-4 rounded-full bg-[#0D6E65] text-white flex items-center justify-center text-[10px] font-bold">W</span>
-                            <span>WhatsApp OTP</span>
-                        </button>
-                    </div>
-
-                    <!-- Register Link -->
-                    <div class="mt-6 text-center text-xs text-gray-600">
-                        Belum punya akun Medicare?
-                        <a href="javascript:void(0)" onclick="registerAlert()"
-                            class="font-bold text-[#0D6E65] hover:underline ml-1">
-                            Daftar Sekarang
-                        </a>
-                    </div>
-
-                    <!-- Kemenkes & Security Trust Badge -->
-                    <div class="mt-6 pt-4 border-t border-gray-100 flex items-center justify-center gap-2 text-[11px] text-gray-400">
-                        <i data-lucide="shield-check" class="w-3.5 h-3.5 text-[#0D6E65]"></i>
-                        <span>Enkripsi Medis 256-bit • Standar Rekam Medis Kemenkes RI</span>
-                    </div>
-
-                </div>
-            </div>
-
-            <!-- ========================================================================= -->
-            <!-- RIGHT COLUMN: INTERACTIVE SHOWCASE (MATCHING MEDICARE DARK GREEN STYLE) -->
-            <!-- ========================================================================= -->
-            <div class="lg:col-span-6 w-full hidden md:block">
-                <div class="relative max-w-lg mx-auto py-6">
-
-                    <!-- Customer Rating Pill -->
-                    <div class="inline-flex items-center gap-3 bg-white/90 backdrop-blur-md px-4 py-2 rounded-full border border-gray-200/60 shadow-float-widget mb-6 animate-float-delayed">
-                        <div class="flex -space-x-2">
-                            <div class="w-6 h-6 rounded-full bg-[#0D6E65] text-[10px] text-white flex items-center justify-center font-bold">DR</div>
-                            <div class="w-6 h-6 rounded-full bg-[#114B44] text-[10px] text-white flex items-center justify-center font-bold">DF</div>
-                            <div class="w-6 h-6 rounded-full bg-[#1A8A7E] text-[10px] text-white flex items-center justify-center font-bold">MC</div>
-                        </div>
-                        <span class="text-xs font-bold text-gray-900">4.9/5</span>
-                        <div class="flex text-amber-500 text-xs">★★★★★</div>
-                        <span class="text-xs text-gray-500">Loved by 100K users</span>
-                    </div>
-
-                    <!-- Big Statement Typography -->
-                    <h2 class="text-3xl sm:text-4xl font-extrabold text-[#112320] tracking-tight leading-tight mb-4">
-                        Care that starts with <br>
-                        <span class="text-[#0D6E65]">simplicity</span> and <span class="underline decoration-[#D1ECE6] decoration-4">trust</span>.
-                    </h2>
-                    <p class="text-sm text-gray-500 leading-relaxed mb-8 max-w-md">
-                        Medicare Consult menghubungkan pasien dan dokter dalam satu ruang terpadu: antrean konsultasi cerdas, resep digital resmi, dan rekam medis digital aman.
-                    </p>
-
-                    <!-- Interactive Floating Widgets Preview -->
-                    <div class="relative space-y-4">
-                        
-                        <!-- Floating Card 1: Active Doctor Consultation (dr. Farah Sp.P) -->
-                        <div class="bg-gradient-to-br from-[#0D6E65] to-[#085049] rounded-3xl p-5 text-white shadow-glow-green relative overflow-hidden transition transform hover:-translate-y-1">
-                            <div class="flex items-start justify-between mb-3">
-                                <div>
-                                    <div class="flex items-center gap-2">
-                                        <div class="w-7 h-7 rounded-full bg-white/20 text-[11px] font-bold flex items-center justify-center">
-                                            DR
-                                        </div>
-                                        <h3 class="font-bold text-base">dr. Farah, Sp.P</h3>
-                                        <span class="px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-bold flex items-center gap-1">
-                                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-300"></span>
-                                            Tersedia untuk konsultasi
-                                        </span>
-                                    </div>
-                                    <p class="text-xs text-white/85 mt-1 ml-9">Spesialis Pulmonologi & Respirasi</p>
-                                </div>
-                                <div class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center">
-                                    <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
-                                </div>
-                            </div>
-                            <div class="pt-3 border-t border-white/20 flex items-center justify-between text-xs text-white/90">
-                                <span class="flex items-center gap-1.5">
-                                    <i data-lucide="clock" class="w-3.5 h-3.5"></i> Praktik Online 09:00 - 12:00
-                                </span>
-                                <span class="flex items-center gap-1.5">
-                                    <i data-lucide="check-circle" class="w-3.5 h-3.5"></i> Terverifikasi Admin
-                                </span>
-                            </div>
-                        </div>
-
-                        <!-- 2 Smaller Mini Widgets Side by Side -->
-                        <div class="grid grid-cols-2 gap-4">
-                            
-                            <!-- Mini Widget A: 1,250 Appointments / Antrean -->
-                            <div class="bg-white/90 backdrop-blur-md rounded-2xl p-4 border border-gray-200/70 shadow-float-widget">
-                                <div class="text-xl font-extrabold text-[#112320]">1,250</div>
-                                <div class="text-xs text-gray-500 font-medium mt-0.5">Sesi Konsultasi Selesai</div>
-                                <div class="text-[11px] font-bold text-[#0D6E65] mt-2 flex items-center gap-1">
-                                    <i data-lucide="trending-up" class="w-3 h-3"></i> 5.8% minggu ini
-                                </div>
-                            </div>
-
-                            <!-- Mini Widget B: Mood & Health Tracker -->
-                            <div class="bg-white/90 backdrop-blur-md rounded-2xl p-4 border border-gray-200/70 shadow-float-widget">
-                                <div class="flex items-center justify-between mb-1.5">
-                                    <span class="text-xs font-bold text-gray-800">Status Pasien</span>
-                                    <span class="px-2 py-0.5 rounded-full bg-[#E8F4F2] text-[#0D6E65] text-[10px] font-bold">Stabil 😊</span>
-                                </div>
-                                <div class="w-full bg-gray-100 rounded-full h-1.5 mt-2 relative overflow-hidden">
-                                    <div class="bg-gradient-to-r from-teal-200 via-emerald-400 to-[#0D6E65] h-1.5 rounded-full w-4/5"></div>
-                                </div>
-                                <div class="flex justify-between text-[9px] text-gray-400 mt-1">
-                                    <span>Triage</span>
-                                    <span class="text-[#0D6E65] font-bold">Terlayani</span>
-                                </div>
-                            </div>
-
-                        </div>
-
-                        <!-- Mini Widget C: E-Resep QR Code Ready -->
-                        <div class="bg-white/90 backdrop-blur-md rounded-2xl p-4 border border-gray-200/70 shadow-float-widget flex items-center justify-between">
-                            <div class="flex items-center gap-3">
-                                <div class="w-10 h-10 rounded-xl bg-[#E8F4F2] text-[#0D6E65] flex items-center justify-center font-extrabold text-sm">
-                                    Rx
-                                </div>
-                                <div>
-                                    <div class="text-xs font-bold text-[#112320]">E-Resep Digital Resmi</div>
-                                    <div class="text-[11px] text-gray-500">No: RX-20261005-0812 (Ambroxol & Vit C)</div>
-                                </div>
-                            </div>
-                            <span class="px-2.5 py-1 bg-[#0D6E65] text-white rounded-full text-[10px] font-bold">
-                                PDF Ber-QR
-                            </span>
-                        </div>
-
-                    </div>
-
-                </div>
-            </div>
-
-        </div>
-    </main>
-
-    <!-- ========================================================================= -->
-    <!-- FOOTER -->
-    <!-- ========================================================================= -->
-    <footer class="w-full py-6 px-4 text-center text-xs text-gray-500 border-t border-gray-200/60 bg-white/50 backdrop-blur-md mt-auto">
-        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
-            <p>© 2026 Medicare Consult. Hak cipta dilindungi undang-undang.</p>
-            <div class="flex items-center space-x-6 text-gray-500">
-                <a href="index2.html#how-it-works" class="hover:text-[#0D6E65] transition">Fitur</a>
-                <a href="index2.html#pricing" class="hover:text-[#0D6E65] transition">Biaya Layanan</a>
-                <a href="medicare-login-design.svg" download class="hover:text-[#0D6E65] transition font-semibold text-[#0D6E65] flex items-center gap-1">
-                    <i data-lucide="download" class="w-3.5 h-3.5"></i> Unduh Desain (Canva SVG)
-                </a>
-                <a href="index2.html" class="hover:text-[#0D6E65] transition">Bantuan</a>
-            </div>
-        </div>
-    </footer>
-
-    <!-- ========================================================================= -->
-    <!-- JAVASCRIPT LOGIC -->
-    <!-- ========================================================================= -->
-    <script>
-        // Initialize Lucide Icons
-        lucide.createIcons();
-
-        let currentRole = 'patient';
-
-        // Switch role tabs
-        function setRole(role) {
-            currentRole = role;
-            const btnPatient = document.getElementById('role-patient');
-            const btnClinic = document.getElementById('role-clinic');
-            const labelIdentifier = document.getElementById('label-identifier');
-            const inputIdentifier = document.getElementById('identifier');
-
-            if (role === 'patient') {
-                btnPatient.className = "flex-1 py-2 text-xs sm:text-sm font-bold rounded-xl transition-all shadow-sm bg-white text-[#0D6E65]";
-                btnClinic.className = "flex-1 py-2 text-xs sm:text-sm font-semibold rounded-xl transition-all text-gray-500 hover:text-[#112320]";
-                labelIdentifier.textContent = "Email atau Nomor Induk Kependudukan (NIK)";
-                inputIdentifier.placeholder = "contoh: andi.pratama@medicare.id";
-            } else {
-                btnClinic.className = "flex-1 py-2 text-xs sm:text-sm font-bold rounded-xl transition-all shadow-sm bg-white text-[#0D6E65]";
-                btnPatient.className = "flex-1 py-2 text-xs sm:text-sm font-semibold rounded-xl transition-all text-gray-500 hover:text-[#112320]";
-                labelIdentifier.textContent = "ID Tenaga Medis (SIP) atau Email Klinik";
-                inputIdentifier.placeholder = "contoh: dr.farah@medicare.id atau SIP.440/129";
-            }
+    function setLoginRole(role, silent) {
+        loginRole = role;
+        document.querySelectorAll('#loginRoles .role-card').forEach((b) => b.classList.toggle('selected', b.dataset.role === role));
+        const label = document.getElementById('loginEmailLabel');
+        const input = document.getElementById('loginEmail');
+        if (role === 'patient') {
+            label.textContent = 'Email atau NIK';
+            input.placeholder = 'andi.pratama@medicare.id';
+        } else if (role === 'doctor') {
+            label.textContent = 'Email dokter';
+            input.placeholder = 'farah@medicare.id';
+        } else {
+            label.textContent = 'Email administrator';
+            input.placeholder = 'admin@medicare.id';
         }
+        if (!silent) hideAlert('loginAlert');
+    }
 
-        // Toggle password visibility
-        function togglePasswordVisibility() {
-            const passwordInput = document.getElementById('password');
-            const icon = document.getElementById('togglePasswordIcon');
-            if (passwordInput.type === 'password') {
-                passwordInput.type = 'text';
-                icon.setAttribute('data-lucide', 'eye-off');
-            } else {
-                passwordInput.type = 'password';
-                icon.setAttribute('data-lucide', 'eye');
-            }
-            lucide.createIcons();
-        }
+    function setRegisterRole(role) {
+        registerRole = role;
+        document.querySelectorAll('#registerRoles .role-card').forEach((b) => b.classList.toggle('selected', b.dataset.role === role));
+        const doctorFields = document.getElementById('doctorFields');
+        doctorFields.style.display = role === 'doctor' ? 'grid' : 'none';
+        document.getElementById('roleHint').textContent =
+            role === 'patient'
+                ? 'Akun pasien langsung aktif. Lengkapi rekam medis setelah masuk.'
+                : role === 'doctor'
+                ? 'Akun dokter berstatus menunggu verifikasi admin sebelum tampil di antrean.'
+                : 'Akun admin memiliki akses penuh ke manajemen pengguna, master data, dan audit.';
+        hideAlert('regAlert');
+    }
 
-        // Autofill demo patient credentials
-        function fillDemoData() {
-            setRole('patient');
-            document.getElementById('identifier').value = 'andi.pratama@medicare.id';
-            document.getElementById('password').value = 'AndiMedicare2026!';
-            showAlert('Data akun demo Andi Pratama (Pasien Terverifikasi) telah diisikan.', 'success');
-        }
+    function togglePw(id, btn) {
+        const el = document.getElementById(id);
+        const show = el.type === 'password';
+        el.type = show ? 'text' : 'password';
+        btn.innerHTML = `<i data-lucide="${show ? 'eye-off' : 'eye'}" style="width:15px;height:15px"></i>`;
+        MC.refreshIcons();
+    }
 
-        // Handle login submit
-        function handleLogin(event) {
-            event.preventDefault();
-            const identifier = document.getElementById('identifier').value.trim();
-            const password = document.getElementById('password').value;
-            const btnSubmitText = document.getElementById('btnSubmitText');
-            const btnSubmitIcon = document.getElementById('btnSubmitIcon');
-            const btnSpinner = document.getElementById('btnSpinner');
+    function showAlert(id, message, type) {
+        const el = document.getElementById(id);
+        el.style.display = 'block';
+        el.style.background = type === 'error' ? '#FDECEC' : '#E7F5EF';
+        el.style.color = type === 'error' ? '#B92C2C' : '#0B6B4F';
+        el.style.border = '1px solid ' + (type === 'error' ? '#F7D4D4' : '#CBEBDD');
+        el.textContent = message;
+    }
 
-            if (!identifier || !password) {
-                showAlert('Mohon isi identifier dan kata sandi Anda.', 'error');
+    function hideAlert(id) {
+        document.getElementById(id).style.display = 'none';
+    }
+
+    function handleLogin(e) {
+        e.preventDefault();
+        hideAlert('loginAlert');
+        const identifier = document.getElementById('loginEmail').value.trim();
+        const password = document.getElementById('loginPass').value;
+        const remember = document.getElementById('rememberMe').checked;
+        const btn = document.getElementById('loginBtn');
+        const txt = document.getElementById('loginBtnText');
+
+        btn.disabled = true;
+        txt.textContent = 'Memverifikasi...';
+
+        try {
+            const res = MC.auth.login(identifier, password, loginRole);
+            if (!res.ok) {
+                btn.disabled = false;
+                txt.textContent = 'Masuk ke Portal';
+                showAlert('loginAlert', res.message, 'error');
                 return;
             }
 
-            // Animate loading spinner
-            btnSubmitText.textContent = 'Memverifikasi Kredensial...';
-            btnSubmitIcon.classList.add('hidden');
-            btnSpinner.classList.remove('hidden');
+            MC.auth.setSession(res.user, remember);
+            const data = MC.db.data;
+            const u = data.users.find((x) => x.id === res.user.id);
+            u.lastLoginAt = new Date().toISOString();
+            MC.store.write(data);
+            MC.db.log(u.fullName, 'LOGIN', `Masuk sebagai ${MC.roleLabel[u.role] || u.role}.`, 'info');
 
-            setTimeout(() => {
-                btnSubmitText.textContent = 'Berhasil Masuk!';
-                btnSpinner.classList.add('hidden');
-                showAlert('Selamat datang, ' + identifier.split('@')[0] + '! Kredensial berhasil diverifikasi. Mengalihkan ke dasbor...', 'success');
+            txt.textContent = 'Berhasil! Mengalihkan...';
 
-                setTimeout(() => {
-                    alert('Login Berhasil! Anda kini terhubung ke Medicare Consult sebagai: ' + identifier + '\n\nSesi otentikasi aktif.');
-                    btnSubmitText.textContent = 'Masuk ke Akun Saya';
-                    btnSubmitIcon.classList.remove('hidden');
-                }, 1000);
-            }, 1200);
-        }
-
-        // Show interactive alert message
-        function showAlert(msg, type) {
-            const alertBox = document.getElementById('alertBox');
-            const alertMessage = document.getElementById('alertMessage');
-            const alertIcon = document.getElementById('alertIcon');
-
-            alertBox.classList.remove('hidden', 'bg-red-50', 'text-red-700', 'border-red-200', 'bg-emerald-50', 'text-emerald-800', 'border-emerald-200');
-
-            if (type === 'error') {
-                alertBox.classList.add('bg-red-50', 'text-red-700', 'border', 'border-red-200');
-                alertIcon.setAttribute('data-lucide', 'alert-circle');
-            } else {
-                alertBox.classList.add('bg-emerald-50', 'text-[#0D6E65]', 'border', 'border-emerald-200');
-                alertIcon.setAttribute('data-lucide', 'check-circle-2');
+            /* Hanya boleh kembali ke halaman milik peran ini, agar tidak terjadi
+               redirect loop ketika ?next= menunjuk halaman peran lain. */
+            const allowed = { patient: ['dashboard', 'consult', 'records', 'prescriptions', 'profile'], doctor: ['doctor'], admin: ['admin'] };
+            const params = new URLSearchParams(location.search);
+            let next = params.get('next');
+            if (next) {
+                const base = next.split('?')[0].replace(/^.*\//, '');
+                const okPage = allowed[u.role].some((p) => base === p + '.html');
+                if (!okPage) next = null;
             }
+            if (!next) next = MC.auth.homeFor(u.role);
 
-            alertMessage.textContent = msg;
-            lucide.createIcons();
+            location.replace(next);
+        } catch (err) {
+            /* Jangan pernah membiarkan tombol terkunci tanpa penjelasan. */
+            MC.auth.logout();
+            btn.disabled = false;
+            txt.textContent = 'Masuk ke Portal';
+            showAlert('loginAlert', 'Terjadi kendala saat memproses login: ' + (err && err.message ? err.message : 'kesalahan tidak diketahui') + '. Silakan coba lagi.', 'error');
+        }
+    }
+
+    function handleRegister(e) {
+        e.preventDefault();
+        hideAlert('regAlert');
+        const name = document.getElementById('regName').value.trim();
+        const email = document.getElementById('regEmail').value.trim();
+        const phone = document.getElementById('regPhone').value.trim();
+        const pass = document.getElementById('regPass').value;
+        const pass2 = document.getElementById('regPass2').value;
+        const terms = document.getElementById('regTerms').checked;
+
+        if (pass !== pass2) return showAlert('regAlert', 'Konfirmasi kata sandi tidak cocok.', 'error');
+        if (!terms) return showAlert('regAlert', 'Anda harus menyetujui ketentuan layanan.', 'error');
+
+        const res = MC.auth.register({
+            fullName: name,
+            email,
+            phone,
+            password: pass,
+            role: registerRole,
+            specId: document.getElementById('regSpec').value,
+            sip: document.getElementById('regSip').value.trim(),
+            about: document.getElementById('regAbout').value.trim(),
+        });
+
+        if (!res.ok) return showAlert('regAlert', res.message, 'error');
+
+        if (res.user.role === 'doctor' || res.user.role === 'admin') {
+            showAlert('regAlert', 'Akun berhasil dibuat. Akun dokter menunggu verifikasi administrator. Silakan masuk.', 'success');
+            setTimeout(() => {
+                switchMode('login');
+                setLoginRole(res.user.role, true);
+                document.getElementById('loginEmail').value = email;
+                document.getElementById('loginPass').value = pass;
+            }, 1100);
+            return;
         }
 
-        function forgotPasswordAlert() {
-            alert('Instruksi pemulihan kata sandi telah disiapkan. Silakan masukkan email atau nomor WhatsApp terdaftar Anda.');
+        MC.auth.setSession(res.user, true);
+        MC.toast('Akun pasien berhasil dibuat. Lengkapi rekam medis Anda.', 'success');
+        setTimeout(() => location.replace('profile.html?welcome=1'), 700);
+    }
+
+    function resetDemoFromLogin() {
+        MC.confirm({
+            title: 'Reset seluruh data demo?',
+            message: 'Semua akun, konsultasi, dan resep yang Anda buat akan dihapus dan dikembalikan ke data contoh awal. Tindakan ini tidak bisa dibatalkan.',
+            okText: 'Reset sekarang',
+            danger: true,
+        }).then((ok) => {
+            if (!ok) return;
+            MC.store.reset();
+            MC.toast('Data demo berhasil direset.', 'success');
+            setTimeout(() => location.reload(), 600);
+        });
+    }
+
+    function forgotPassword() {
+        const email = document.getElementById('loginEmail').value.trim();
+        MC.modal({
+            title: 'Pemulihan kata sandi',
+            subtitle: 'Demo statis tanpa server email.',
+            body: `<p style="font-size:.82rem;line-height:1.6;color:var(--mc-body)">Masukkan email akun Anda (${email ? `<b>${MC.escape(email)}</b>` : 'belum diisi'}). Pada versi statis ini, pemulihan dilakukan dengan menghubungi administrator atau mereset data demo.</p>
+                 <div style="margin-top:.9rem;display:flex;gap:.5rem;flex-wrap:wrap">
+                   <button class="btn btn-outline btn-sm" onclick="resetDemoFromLogin()"><i data-lucide="rotate-ccw" style="width:14px;height:14px"></i> Reset data demo</button>
+                 </div>`,
+            footer: `<button class="btn btn-primary" data-close>Tutup</button>`,
+        });
+    }
+
+    document.querySelectorAll('#loginRoles .role-card').forEach((b) => b.addEventListener('click', () => setLoginRole(b.dataset.role)));
+    document.querySelectorAll('#registerRoles .role-card').forEach((b) => b.addEventListener('click', () => setRegisterRole(b.dataset.role)));
+
+    document.getElementById('regPass').addEventListener('input', function () {
+        const v = this.value;
+        let score = 0;
+        if (v.length >= 8) score++;
+        if (/[A-Z]/.test(v)) score++;
+        if (/[0-9]/.test(v)) score++;
+        if (/[^A-Za-z0-9]/.test(v)) score++;
+        const colors = ['#E3EAE8', '#E3EAE8', '#E3EAE8', '#E3EAE8'];
+        const on = ['#D93B3B', '#E8A33D', '#2FA394', '#0D6E65'];
+        document.querySelectorAll('#pwStrength i').forEach((bar, i) => {
+            bar.style.background = i < score ? on[score - 1] : '#E3EAE8';
+        });
+        document.getElementById('pwHint').textContent =
+            score <= 1 ? 'Lemah — tambahkan huruf besar dan angka.' : score === 2 ? 'Cukup — tambahkan simbol untuk lebih kuat.' : score === 3 ? 'Kuat.' : 'Sangat kuat.';
+    });
+
+    (function init() {
+        const db = MC.store.init();
+        document.getElementById('regSpec').innerHTML = db.specializations
+            .map((s) => `<option value="${s.id}">${MC.escape(s.name)}</option>`)
+            .join('');
+        initDemoAccounts();
+        MC.refreshIcons();
+        switchMode(new URLSearchParams(location.search).get('mode') === 'register' ? 'register' : 'login');
+
+        /* Jelaskan kenapa pengguna terlempar kembali ke halaman login. */
+        const reason = new URLSearchParams(location.search).get('reason');
+        if (reason === 'pending') {
+            showAlert('loginAlert', 'Akun Anda masih menunggu verifikasi administrator. Hubungi admin Medicare Consult untuk mengaktifkan akun.', 'error');
+        } else if (reason === 'inactive') {
+            showAlert('loginAlert', 'Akun Anda sedang nonaktif atau ditangguhkan. Hubungi administrator Medicare Consult.', 'error');
+        } else if (reason === 'expired') {
+            showAlert('loginAlert', 'Sesi Anda telah berakhir. Silakan masuk kembali untuk melanjutkan.', 'error');
+        } else if (reason === 'missing') {
+            showAlert('loginAlert', 'Data akun untuk sesi ini tidak ditemukan. Silakan masuk kembali.', 'error');
         }
 
-        function registerAlert() {
-            alert('Pendaftaran Pasien Baru Medicare Consult:\nAnda dapat membuat akun dengan mengisi NIK dan Nomor WhatsApp sesuai panduan rekam medis.');
-        }
-
-        function simulateOAuth(provider) {
-            alert('Otentikasi cepat via ' + provider + ' sedang diinisiasi dengan standar OAuth 2.0 aman.');
-        }
-    </script>
+        const css = document.createElement('style');
+        css.textContent = '@media(min-width:900px){.auth-grid{grid-template-columns:1.05fr .95fr!important}.auth-aside{display:block!important}}';
+        document.head.appendChild(css);
+    })();
+</script>
 </body>
-
 </html>

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Riwayat Konsultasi — Medicare Consult</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/theme.css">
+    <link rel="stylesheet" href="assets/css/rx.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+<script src="assets/js/db.js"></script>
+<script src="assets/js/auth.js"></script>
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/rx.js"></script>
+<script src="assets/js/shell.js"></script>
+<script>
+    const ctx = MC.mountShell({ role: 'patient', active: 'records', title: 'Riwayat Konsultasi', eyebrow: 'Ruang Pasien' });
+    const user = ctx.user;
+    let filter = 'all';
+    let query = '';
+
+    function all() {
+        return MC.db.sessionsByPatient(user.id);
+    }
+
+    function filtered() {
+        return all().filter((s) => {
+            if (filter !== 'all' && s.status !== filter) return false;
+            if (query) {
+                const hay = (s.code + ' ' + s.doctorName + ' ' + s.complaint).toLowerCase();
+                if (hay.indexOf(query.toLowerCase()) === -1) return false;
+            }
+            return true;
+        });
+    }
+
+    function render() {
+        const sessions = all();
+        const list = filtered();
+        const counts = {
+            all: sessions.length,
+            COMPLETED: sessions.filter((s) => s.status === 'COMPLETED').length,
+            IN_CHAT: sessions.filter((s) => s.status === 'IN_CHAT' || s.status === 'IN_TRIAGE').length,
+            EMERGENCY_REFERRED: sessions.filter((s) => s.status === 'EMERGENCY_REFERRED').length,
+        };
+
+        ctx.content.innerHTML = `
+        <div class="fade-up" style="display:grid;gap:1rem">
+          <div style="display:flex;gap:.6rem;align-items:flex-start;flex-wrap:wrap;justify-content:space-between">
+            <div>
+              <h2 style="font-size:1.2rem;font-weight:800;letter-spacing:-.03em">Semua konsultasi Anda</h2>
+              <p class="hint" style="margin-top:.2rem">Catatan sesi, diagnosis, dan tautan e-resep tersimpan lokal di perangkat ini.</p>
+            </div>
+            <a href="consult.html" class="btn btn-primary btn-sm">${MC.icon('plus', 14)} Konsultasi Baru</a>
+          </div>
+
+          <div class="card card-pad" style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:center">
+            <div style="display:flex;gap:.3rem;background:#F1F6F5;border-radius:999px;padding:.25rem;overflow-x:auto" class="scroll-thin">
+              ${[
+                  ['all', 'Semua', counts.all],
+                  ['COMPLETED', 'Selesai', counts.COMPLETED],
+                  ['IN_CHAT', 'Aktif', counts.IN_CHAT],
+                  ['EMERGENCY_REFERRED', 'Darurat', counts.EMERGENCY_REFERRED],
+              ]
+                  .map(
+                      ([k, label, n]) =>
+                          `<button class="tab-btn ${filter === k ? 'active' : ''}" onclick="setFilter('${k}')">${label} <span style="opacity:.6">${n}</span></button>`
+                  )
+                  .join('')}
+            </div>
+            <div style="flex:1;min-width:180px;position:relative">
+              <span style="position:absolute;left:.8rem;top:50%;transform:translateY(-50%);color:#93A19D">${MC.icon('search', 15)}</span>
+              <input id="searchInput" class="input" placeholder="Cari kode sesi, dokter, keluhan..." style="padding-left:2.3rem" value="${MC.escape(query)}">
+            </div>
+          </div>
+
+          ${
+              list.length
+                  ? `<div style="display:grid;gap:.7rem">${list.map(card).join('')}</div>`
+                  : `<div class="card">${MC.emptyState('history', 'Tidak ada sesi', query || filter !== 'all' ? 'Coba ubah filter atau kata kunci pencarian.' : 'Anda belum memulai konsultasi.', `<a href="consult.html" class="btn btn-primary btn-sm">Mulai Konsultasi</a>`)}</div>`
+          }
+        </div>`;
+
+        const input = document.getElementById('searchInput');
+        input.addEventListener('input', (e) => {
+            query = e.target.value;
+            render();
+            const i2 = document.getElementById('searchInput');
+            i2.focus();
+            i2.setSelectionRange(query.length, query.length);
+        });
+        MC.refreshIcons();
+    }
+
+    function card(s) {
+        const doc = MC.db.doctorById(s.doctorId);
+        const spec = doc ? MC.db.specById(doc.specId) : null;
+        const rx = MC.db.prescriptionBySession(s.id);
+        const dx = MC.db.diagnosisBySession(s.id);
+        const isOpen = s.status === 'IN_TRIAGE' || s.status === 'IN_CHAT';
+
+        return `<div class="card" style="padding:1rem 1.05rem">
+          <div style="display:flex;gap:.75rem;flex-wrap:wrap;align-items:flex-start">
+            <span style="width:42px;height:42px;border-radius:12px;background:${s.redFlag ? '#FDECEC' : 'var(--mc-primary-light)'};color:${s.redFlag ? '#B92C2C' : 'var(--mc-primary)'};display:inline-flex;align-items:center;justify-content:center;flex-shrink:0">
+              ${MC.icon(s.redFlag ? 'siren' : 'stethoscope', 19)}
+            </span>
+            <div style="flex:1;min-width:180px">
+              <div style="display:flex;align-items:center;gap:.45rem;flex-wrap:wrap">
+                <span style="font-size:.86rem;font-weight:800;color:var(--mc-ink)">${MC.escape(s.doctorName)}</span>
+                ${MC.badgeFor(s.status)}
+              </div>
+              <div style="font-size:.68rem;color:var(--mc-muted);margin-top:.15rem">
+                ${doc ? MC.escape(spec ? spec.name : doc.title) : 'Bot Penengah Triage'} • ${MC.fmtDateTime(s.createdAt)}
+              </div>
+              <p style="font-size:.76rem;color:var(--mc-body);margin-top:.45rem;line-height:1.55">${MC.escape(s.complaint)}</p>
+              <div style="display:flex;gap:.4rem;margin-top:.55rem;flex-wrap:wrap;align-items:center">
+                <span class="badge badge-gray">${MC.escape(s.code)}</span>
+                ${dx ? `<span class="badge badge-teal">${MC.escape(dx.primary)}</span>` : ''}
+                ${rx ? MC.badgeFor(rx.status) : ''}
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:.35rem;flex-shrink:0;min-width:132px">
+              <a href="consult.html?session=${s.id}" class="btn ${isOpen ? 'btn-primary' : 'btn-outline'} btn-sm">${MC.icon(isOpen ? 'message-circle' : 'eye', 13)} ${isOpen ? 'Lanjutkan' : 'Lihat Sesi'}</a>
+              ${rx ? `<button class="btn btn-soft btn-sm" onclick="viewRx('${rx.id}')">${MC.icon('file-text', 13)} E-Resep</button>` : ''}
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function setFilter(f) {
+        filter = f;
+        render();
+    }
+
+    function viewRx(id) {
+        const rx = MC.db.data.prescriptions.find((r) => r.id === id);
+        if (rx) MC.rx.show(rx, { actor: user.fullName });
+    }
+
+    render();
+</script>
+</body>
+</html>

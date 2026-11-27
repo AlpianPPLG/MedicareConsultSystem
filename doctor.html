@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Dokter — Medicare Consult</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/theme.css">
+    <link rel="stylesheet" href="assets/css/rx.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+<script src="assets/js/db.js"></script>
+<script src="assets/js/auth.js"></script>
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/consult-engine.js"></script>
+<script src="assets/js/rx.js"></script>
+<script src="assets/js/shell.js"></script>
+<script>
+    const ctx = MC.mountShell({ role: 'doctor', active: 'doctor', title: 'Dashboard Dokter', eyebrow: 'Praktik Dokter' });
+    const user = ctx.user;
+    const doctor = MC.db.doctorById(user.doctorId);
+    let tab = new URLSearchParams(location.search).get('tab') || 'overview';
+
+    if (!doctor) {
+        ctx.content.innerHTML = `<div class="card">${MC.emptyState('alert-triangle', 'Profil dokter tidak ditemukan', 'Akun ini belum tertaut ke data dokter. Hubungi administrator.')}</div>`;
+    }
+
+    function sessions() {
+        return MC.db.sessionsByDoctor(doctor.id);
+    }
+
+    function render() {
+        document.querySelectorAll('[data-nav]').forEach((a) => {
+            const href = a.getAttribute('href') || '';
+            const match = href.indexOf('tab=') !== -1 ? href.indexOf('tab=' + tab) !== -1 : tab === 'overview' && href === 'doctor.html';
+            a.classList.toggle('active', match);
+        });
+
+        if (tab === 'queue') return renderQueue();
+        if (tab === 'patients') return renderPatients();
+        if (tab === 'rx') return renderRx();
+        if (tab === 'schedule') return renderSchedule();
+        renderOverview();
+    }
+
+    /* ================================================================ overview */
+    function renderOverview() {
+        const all = sessions();
+        const active = all.filter((s) => s.status === 'IN_CHAT');
+        const waiting = all.filter((s) => s.status === 'IN_TRIAGE' && s.doctorId === doctor.id);
+        const done = all.filter((s) => s.status === 'COMPLETED');
+        const rxs = MC.db.prescriptionsByDoctor(doctor.id);
+        const todayDone = done.filter((s) => new Date(s.completedAt || s.createdAt).toDateString() === new Date().toDateString());
+
+        const week = [0, 0, 0, 0, 0, 0, 0];
+        all.forEach((s) => {
+            const i = (new Date(s.createdAt).getDay() + 6) % 7;
+            week[i]++;
+        });
+
+        ctx.content.innerHTML = `
+        <div class="fade-up" style="display:grid;gap:1rem">
+          <section class="card" style="overflow:hidden;background:linear-gradient(120deg,#0D6E65,#0A5A52 60%,#063D38);border:0;position:relative">
+            <div style="position:absolute;inset:0;background:radial-gradient(circle at 85% 0%,rgba(209,236,230,.26),transparent 60%)"></div>
+            <div style="position:relative;padding:1.3rem;color:#fff;display:flex;gap:1rem;flex-wrap:wrap;align-items:center">
+              <div style="flex:1;min-width:220px">
+                <div style="display:inline-flex;align-items:center;gap:.4rem;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:.22rem .6rem;margin-bottom:.6rem">
+                  <span style="width:5px;height:5px;border-radius:999px;background:${doctor.active ? '#8CF0C0' : '#F2C94C'}"></span>
+                  <span style="font-size:.6rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase">${doctor.active ? 'Online • Menerima Sesi' : 'Offline • Tidak Menerima Sesi'}</span>
+                </div>
+                <h2 style="font-size:1.32rem;font-weight:800;letter-spacing:-.03em;line-height:1.2">${MC.escape(doctor.name)}</h2>
+                <p style="font-size:.77rem;color:rgba(255,255,255,.82);margin-top:.3rem">${MC.escape(doctor.title)} • SIP ${MC.escape(doctor.sip)}</p>
+                <div style="display:flex;gap:.45rem;margin-top:.85rem;flex-wrap:wrap">
+                  <button class="btn btn-lg" style="background:#fff;color:var(--mc-primary)" onclick="setTab('queue')">${MC.icon('inbox', 16)} Buka Antrean ${active.length + waiting.length ? `(${active.length + waiting.length})` : ''}</button>
+                  <button class="btn btn-lg" style="background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.26)" onclick="toggleAvailability()">${MC.icon(doctor.active ? 'pause' : 'play', 15)} ${doctor.active ? 'Jeda Praktik' : 'Aktifkan Praktik'}</button>
+                </div>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:.55rem">
+                ${[
+                    ['Sesi aktif', active.length],
+                    ['Selesai hari ini', todayDone.length],
+                    ['Total pasien', new Set(all.map((s) => s.patientId)).size],
+                    ['Resep terbit', rxs.length],
+                ]
+                    .map(
+                        ([k, v]) => `<div style="background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:.6rem .8rem;min-width:96px">
+                      <div style="font-size:1.15rem;font-weight:800">${v}</div>
+                      <div style="font-size:.6rem;color:rgba(255,255,255,.8);font-weight:600">${k}</div>
+                    </div>`
+                    )
+                    .join('')}
+              </div>
+            </div>
+          </section>
+
+          <section style="display:grid;grid-template-columns:1.4fr 1fr;gap:.9rem" class="doc-grid">
+            <div class="card" style="overflow:hidden">
+              <div style="padding:.95rem 1.1rem;border-bottom:1px solid var(--mc-line);display:flex;justify-content:space-between;align-items:center">
+                <div><div class="section-title">Antrean Konsultasi</div><p class="hint" style="margin-top:.15rem">Sesi yang menunggu tindakan Anda</p></div>
+                <button class="btn btn-ghost btn-sm" onclick="setTab('queue')">Semua ${MC.icon('arrow-right', 13)}</button>
+              </div>
+              <div>
+                ${
+                    active.length + waiting.length
+                        ? [...active, ...waiting]
+                              .slice(0, 5)
+                              .map(queueRow)
+                              .join('')
+                        : MC.emptyState('inbox', 'Antrean kosong', 'Belum ada sesi baru. Sesi dari pasien akan muncul otomatis di sini.')
+                }
+              </div>
+            </div>
+
+            <div style="display:grid;gap:.9rem;align-content:start">
+              <div class="card card-pad">
+                <div class="section-title" style="margin-bottom:.7rem">Volume 7 Hari</div>
+                ${MC.sparkline(week, { id: 'docweek', color: '#0D6E65', height: 76 })}
+                <div style="display:flex;justify-content:space-between;font-size:.6rem;color:var(--mc-muted);margin-top:.35rem">
+                  ${['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map((d) => `<span>${d}</span>`).join('')}
+                </div>
+              </div>
+
+              <div class="card card-pad">
+                <div class="section-title" style="margin-bottom:.7rem">Jadwal Praktik</div>
+                <div style="display:flex;align-items:center;gap:.55rem;background:#F7FBFA;border:1px solid var(--mc-line);border-radius:12px;padding:.6rem .7rem">
+                  ${MC.icon('calendar-clock', 16)}
+                  <div>
+                    <div style="font-size:.74rem;font-weight:800;color:var(--mc-ink)">${MC.escape(doctor.schedule)}</div>
+                    <div style="font-size:.63rem;color:var(--mc-muted)">Zona waktu Asia/Jakarta</div>
+                  </div>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:.45rem;margin-top:.6rem">
+                  <div style="background:#F7FBFA;border:1px solid var(--mc-line);border-radius:11px;padding:.5rem .6rem">
+                    <div style="font-size:.95rem;font-weight:800;color:var(--mc-ink)">${doctor.experience || 0} th</div>
+                    <div style="font-size:.6rem;color:var(--mc-muted)">Pengalaman</div>
+                  </div>
+                  <div style="background:#F7FBFA;border:1px solid var(--mc-line);border-radius:11px;padding:.5rem .6rem">
+                    <div style="font-size:.95rem;font-weight:800;color:var(--mc-ink)">${doctor.rating ? doctor.rating.toFixed(1) : '—'}</div>
+                    <div style="font-size:.6rem;color:var(--mc-muted)">Rating</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>`;
+
+        const css = document.createElement('style');
+        css.textContent = '@media(max-width:900px){.doc-grid{grid-template-columns:1fr!important}}';
+        document.head.appendChild(css);
+        MC.refreshIcons();
+    }
+
+    function queueRow(s) {
+        const pat = MC.db.userById(s.patientId);
+        const comp = pat ? MC.profileCompleteness(pat) : null;
+        return `<div style="padding:.8rem 1.1rem;border-bottom:1px solid #F2F6F5;display:flex;gap:.65rem;align-items:center;flex-wrap:wrap">
+          ${MC.avatarHtml(s.patientName, 34)}
+          <div style="flex:1;min-width:140px">
+            <div style="font-size:.79rem;font-weight:800;color:var(--mc-ink);display:flex;gap:.35rem;align-items:center">${MC.escape(s.patientName)} ${comp && !comp.complete ? '<span class="badge badge-amber" style="font-size:.55rem;padding:.08rem .35rem">profil partial</span>' : ''}</div>
+            <div style="font-size:.66rem;color:var(--mc-muted);margin-top:.1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:320px">${MC.escape(s.complaint)}</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:.35rem">
+            ${MC.badgeFor(s.status)}
+            <button class="btn btn-primary btn-sm" onclick="openSession('${s.id}')">${MC.icon('message-circle', 13)} Buka</button>
+          </div>
+        </div>`;
+    }
+
+    /* ================================================================ queue */
+    function renderQueue() {
+        const all = sessions();
+        const active = all.filter((s) => s.status === 'IN_CHAT');
+        const done = all.filter((s) => s.status === 'COMPLETED');
+
+        ctx.content.innerHTML = `
+        <div class="fade-up" style="display:grid;gap:1rem">
+          <div>
+            <h2 style="font-size:1.2rem;font-weight:800;letter-spacing:-.03em">Antrean Konsultasi</h2>
+            <p class="hint" style="margin-top:.2rem">Sesi yang dialihkan ke Anda oleh Bot Penengah. Buka untuk anamnesis dan penerbitan resep.</p>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.7rem">
+            ${[
+                ['Menunggu Anda', active.length, 'message-circle', 'blue'],
+                ['Selesai', done.length, 'check-circle-2', 'green'],
+                ['Total sesi', all.length, 'inbox', 'teal'],
+            ]
+                .map(
+                    ([k, v, ic, tone]) => `<div class="card card-pad" style="display:flex;align-items:center;gap:.6rem">
+                  <span style="width:36px;height:36px;border-radius:11px;background:var(--mc-primary-light);color:var(--mc-primary);display:inline-flex;align-items:center;justify-content:center">${MC.icon(ic, 17)}</span>
+                  <div><div style="font-size:1.15rem;font-weight:800;color:var(--mc-ink);line-height:1.1">${v}</div><div style="font-size:.65rem;color:var(--mc-muted)">${k}</div></div>
+                </div>`
+                )
+                .join('')}
+          </div>
+
+          <div class="card" style="overflow:hidden">
+            <div style="padding:.9rem 1.1rem;border-bottom:1px solid var(--mc-line)"><div class="section-title">Sesi Aktif</div></div>
+            ${active.length ? active.map(sessionCard).join('') : MC.emptyState('inbox', 'Tidak ada sesi aktif', 'Sesi baru akan muncul saat Bot Penengah mengalihkan pasien ke Anda.')}
+          </div>
+
+          <div class="card" style="overflow:hidden">
+            <div style="padding:.9rem 1.1rem;border-bottom:1px solid var(--mc-line)"><div class="section-title">Riwayat Selesai</div></div>
+            ${
+                done.length
+                    ? done
+                          .slice(0, 10)
+                          .map((s) => sessionCard(s, true))
+                          .join('')
+                    : `<p style="padding:1.2rem;text-align:center;font-size:.75rem;color:var(--mc-muted)">Belum ada sesi selesai.</p>`
+            }
+          </div>
+        </div>`;
+        MC.refreshIcons();
+    }
+
+    function sessionCard(s, compact) {
+        const rx = MC.db.prescriptionBySession(s.id);
+        const dx = MC.db.diagnosisBySession(s.id);
+        return `<div style="padding:.85rem 1.1rem;border-bottom:1px solid #F2F6F5;display:flex;gap:.65rem;align-items:flex-start;flex-wrap:wrap">
+          ${MC.avatarHtml(s.patientName, 36)}
+          <div style="flex:1;min-width:170px">
+            <div style="display:flex;align-items:center;gap:.4rem;flex-wrap:wrap">
+              <span style="font-size:.79rem;font-weight:800;color:var(--mc-ink)">${MC.escape(s.patientName)}</span>
+              ${MC.badgeFor(s.status)}
+              ${s.redFlag ? `<span class="badge badge-red">Red Flag</span>` : ''}
+            </div>
+            <div style="font-size:.66rem;color:var(--mc-muted);margin-top:.12rem">${MC.escape(s.code)} • ${MC.relTime(s.createdAt)}</div>
+            <p style="font-size:.73rem;color:var(--mc-body);margin-top:.35rem;line-height:1.5">${MC.escape(s.complaint)}</p>
+            ${dx ? `<div style="font-size:.68rem;color:var(--mc-primary);font-weight:750;margin-top:.3rem">Dx: ${MC.escape(dx.primary)}</div>` : ''}
+          </div>
+          <div style="display:flex;flex-direction:column;gap:.3rem;flex-shrink:0">
+            <button class="btn ${compact ? 'btn-outline' : 'btn-primary'} btn-sm" onclick="openSession('${s.id}')">${MC.icon(compact ? 'eye' : 'message-circle', 13)} ${compact ? 'Lihat' : 'Tangani'}</button>
+            ${rx ? `<button class="btn btn-soft btn-sm" onclick="viewRx('${rx.id}')">${MC.icon('file-text', 13)} Resep</button>` : ''}
+          </div>
+        </div>`;
+    }
+
+    /* ================================================================ patients */
+    function renderPatients() {
+        const all = sessions();
+        const map = {};
+        all.forEach((s) => {
+            if (!map[s.patientId]) map[s.patientId] = { sessions: [], name: s.patientName };
+            map[s.patientId].sessions.push(s);
+        });
+        const rows = Object.keys(map).map((id) => {
+            const u = MC.db.userById(id);
+            return { id, user: u, ...map[id] };
+        });
+
+        ctx.content.innerHTML = `
+        <div class="fade-up" style="display:grid;gap:1rem">
+          <div><h2 style="font-size:1.2rem;font-weight:800;letter-spacing:-.03em">Daftar Pasien</h2>
+          <p class="hint" style="margin-top:.2rem">Pasien yang pernah Anda tangani beserta ringkasan rekam medisnya.</p></div>
+
+          <div class="card" style="overflow:hidden">
+            ${
+                rows.length
+                    ? `<div class="table-wrap"><table class="table">
+                        <thead><tr><th>Pasien</th><th>Usia / Gender</th><th>Alergi</th><th>Sesi</th><th>Terakhir</th><th></th></tr></thead>
+                        <tbody>${rows
+                            .map((r) => {
+                                const p = (r.user && r.user.patient) || {};
+                                return `<tr>
+                                  <td><div style="display:flex;align-items:center;gap:.5rem">${MC.avatarHtml(r.name, 30)}<div><div class="cell-main">${MC.escape(r.name)}</div><div style="font-size:.64rem;color:var(--mc-muted)">${MC.escape(r.user ? r.user.email : '—')}</div></div></div></td>
+                                  <td>${MC.age(p.dob) !== null ? MC.age(p.dob) + ' th' : '—'} / ${p.gender === 'FEMALE' ? 'P' : p.gender === 'MALE' ? 'L' : '—'}</td>
+                                  <td style="max-width:160px"><span style="font-size:.7rem;color:${p.allergies && !/tidak ada/i.test(p.allergies) ? '#B92C2C' : 'var(--mc-muted)'};font-weight:650">${MC.escape(p.allergies || 'Tidak tercatat')}</span></td>
+                                  <td><span class="badge badge-teal">${r.sessions.length} sesi</span></td>
+                                  <td style="font-size:.7rem">${MC.relTime(r.sessions[0].createdAt)}</td>
+                                  <td><button class="btn btn-outline btn-sm" onclick="showPatient('${r.id}')">Detail</button></td>
+                                </tr>`;
+                            })
+                            .join('')}</tbody>
+                      </table></div>`
+                    : MC.emptyState('users-round', 'Belum ada pasien', 'Pasien muncul setelah sesi konsultasi dialihkan ke Anda.')
+            }
+          </div>
+        </div>`;
+        MC.refreshIcons();
+    }
+
+    function showPatient(id) {
+        const u = MC.db.userById(id);
+        if (!u) return;
+        const p = u.patient || {};
+        const list = MC.db.sessionsByPatient(id);
+        const bmi = MC.bmi(p.weight, p.height);
+        MC.modal({
+            size: 'wide',
+            eyebrow: 'Rekam Medis Pasien',
+            title: u.fullName,
+            subtitle: u.email,
+            body: `
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:.7rem;margin-bottom:1rem" class="pm-grid">
+                ${[
+                    ['NIK', p.nik || '—'],
+                    ['Tanggal lahir', MC.fmtDate(p.dob) + (MC.age(p.dob) !== null ? ` (${MC.age(p.dob)} th)` : '')],
+                    ['Jenis kelamin', p.gender === 'MALE' ? 'Laki-laki' : p.gender === 'FEMALE' ? 'Perempuan' : '—'],
+                    ['Golongan darah', p.bloodType || '—'],
+                    ['Berat / Tinggi', `${p.weight || '—'} kg / ${p.height || '—'} cm`],
+                    ['BMI', bmi ? `${bmi.value} (${bmi.label})` : '—'],
+                    ['Alergi obat', `<span style="color:#B92C2C;font-weight:700">${MC.escape(p.allergies || 'Tidak tercatat')}</span>`],
+                    ['Penyakit bawaan', MC.escape(p.chronic || '—')],
+                    ['Alamat', MC.escape(p.address || '—')],
+                    ['Telepon', MC.escape(u.phone || '—')],
+                ]
+                    .map(
+                        ([k, v]) => `<div style="background:#F8FBFA;border:1px solid var(--mc-line);border-radius:11px;padding:.55rem .7rem">
+                      <div style="font-size:.58rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mc-muted)">${k}</div>
+                      <div style="font-size:.76rem;font-weight:700;color:var(--mc-ink);margin-top:.12rem">${v}</div>
+                    </div>`
+                    )
+                    .join('')}
+              </div>
+              <div style="font-size:.7rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mc-muted);margin-bottom:.45rem">Riwayat Sesi (${list.length})</div>
+              <div style="display:grid;gap:.4rem">
+                ${
+                    list.length
+                        ? list
+                              .map(
+                                  (s) => `<div style="display:flex;gap:.5rem;align-items:center;border:1px solid var(--mc-line);border-radius:11px;padding:.5rem .65rem">
+                          <span style="flex:1;min-width:0"><span style="display:block;font-size:.72rem;font-weight:750;color:var(--mc-ink)">${MC.escape(s.complaint)}</span>
+                          <span style="font-size:.62rem;color:var(--mc-muted)">${MC.fmtDate(s.createdAt)} • ${MC.escape(s.code)}</span></span>
+                          ${MC.badgeFor(s.status)}
+                        </div>`
+                              )
+                              .join('')
+                        : '<p class="hint">Belum ada riwayat.</p>'
+                }
+              </div>`,
+            footer: `<button class="btn btn-outline" data-close>Tutup</button>`,
+        });
+        MC.refreshIcons();
+        const style = document.createElement('style');
+        style.textContent = '@media(max-width:560px){.pm-grid{grid-template-columns:1fr!important}}';
+        document.head.appendChild(style);
+    }
+
+    /* ================================================================ prescriptions */
+    function renderRx() {
+        const rxs = MC.db.prescriptionsByDoctor(doctor.id);
+        ctx.content.innerHTML = `
+        <div class="fade-up" style="display:grid;gap:1rem">
+          <div><h2 style="font-size:1.2rem;font-weight:800;letter-spacing:-.03em">Resep Diterbitkan</h2>
+          <p class="hint" style="margin-top:.2rem">Seluruh e-resep yang Anda terbitkan, siap dicetak ulang.</p></div>
+          <div class="card" style="overflow:hidden">
+            ${
+                rxs.length
+                    ? `<div class="table-wrap"><table class="table">
+                      <thead><tr><th>No. Resep</th><th>Pasien</th><th>Diagnosis</th><th>Obat</th><th>Terbit</th><th>Status</th><th></th></tr></thead>
+                      <tbody>${rxs
+                          .map(
+                              (r) => `<tr>
+                            <td class="cell-main" style="font-size:.73rem">${MC.escape(r.rxNumber)}</td>
+                            <td>${MC.escape(r.patientName)}</td>
+                            <td style="max-width:170px"><div class="cell-main" style="font-size:.74rem">${MC.escape(r.diagnosis)}</div><div style="font-size:.63rem;color:var(--mc-muted)">${MC.escape(r.icd10 || '')}</div></td>
+                            <td><span class="badge badge-gray">${r.items.length} item</span></td>
+                            <td style="font-size:.7rem">${MC.fmtDate(r.issuedAt)}</td>
+                            <td>${MC.badgeFor(r.status)}</td>
+                            <td><button class="btn btn-outline btn-sm" onclick="viewRx('${r.id}')">${MC.icon('file-text', 12)} Buka</button></td>
+                          </tr>`
+                          )
+                          .join('')}</tbody></table></div>`
+                    : MC.emptyState('file-text', 'Belum ada resep', 'Resep terbit setelah Anda menyelesaikan sesi konsultasi.')
+            }
+          </div>
+        </div>`;
+        MC.refreshIcons();
+    }
+
+    /* ================================================================ schedule */
+    function renderSchedule() {
+        const days = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+        ctx.content.innerHTML = `
+        <div class="fade-up" style="display:grid;gap:1rem;max-width:760px">
+          <div><h2 style="font-size:1.2rem;font-weight:800;letter-spacing:-.03em">Jadwal &amp; Ketersediaan</h2>
+          <p class="hint" style="margin-top:.2rem">Atur jam praktik dan status online Anda. Perubahan tersimpan lokal.</p></div>
+
+          <div class="card card-pad">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:.7rem;flex-wrap:wrap;margin-bottom:.9rem">
+              <div>
+                <div class="section-title">Status Praktik</div>
+                <p class="hint" style="margin-top:.15rem">Saat offline, sesi baru tidak dialihkan ke Anda.</p>
+              </div>
+              <button class="btn ${doctor.active ? 'btn-danger' : 'btn-primary'} btn-sm" onclick="toggleAvailability()">
+                ${MC.icon(doctor.active ? 'pause' : 'play', 14)} ${doctor.active ? 'Jeda Praktik' : 'Aktifkan Praktik'}
+              </button>
+            </div>
+            <div class="divider" style="margin-bottom:.9rem"></div>
+            <form onsubmit="saveSchedule(event)" style="display:grid;gap:.7rem">
+              <div>
+                <label class="label" for="sched">Ringkasan jadwal</label>
+                <input id="sched" class="input" value="${MC.escape(doctor.schedule)}" placeholder="Senin–Jumat, 09:00–14:00">
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem">
+                <div><label class="label" for="exp">Pengalaman (tahun)</label><input id="exp" class="input" type="number" min="0" max="60" value="${doctor.experience || 0}"></div>
+                <div><label class="label" for="specSel">Spesialisasi</label><select id="specSel" class="select">${MC.db.data.specializations
+                    .map((s) => `<option value="${s.id}" ${s.id === doctor.specId ? 'selected' : ''}>${MC.escape(s.name)}</option>`)
+                    .join('')}</select></div>
+              </div>
+              <div>
+                <label class="label" for="about">Tentang praktik</label>
+                <textarea id="about" class="textarea" style="min-height:80px">${MC.escape(doctor.about || '')}</textarea>
+              </div>
+              <div style="display:flex;justify-content:flex-end"><button class="btn btn-primary">${MC.icon('save', 14)} Simpan Perubahan</button></div>
+            </form>
+          </div>
+
+          <div class="card card-pad">
+            <div class="section-title" style="margin-bottom:.6rem">Ringkasan Mingguan</div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:.4rem">
+              ${days
+                  .map(
+                      (d) => `<div style="border:1px solid var(--mc-line);border-radius:11px;padding:.5rem;text-align:center;background:#FBFDFC">
+                    <div style="font-size:.64rem;font-weight:800;color:var(--mc-ink)">${d}</div>
+                    <div style="font-size:.56rem;color:var(--mc-muted);margin-top:.15rem">${/senin|selasa|rabu|kamis|jumat|sabtu|minggu/i.test(doctor.schedule) ? 'Terjadwal' : '—'}</div>
+                  </div>`
+                  )
+                  .join('')}
+            </div>
+          </div>
+        </div>`;
+        MC.refreshIcons();
+    }
+
+    /* ================================================================ session modal */
+    function openSession(sessionId) {
+        let session = MC.db.data.sessions.find((s) => s.id === sessionId);
+        if (!session) return;
+        const pat = MC.db.userById(session.patientId);
+        const p = (pat && pat.patient) || {};
+        const bmi = MC.bmi(p.weight, p.height);
+        const rx = MC.db.prescriptionBySession(session.id);
+        const canEnd = session.status === 'IN_CHAT';
+
+        const m = MC.modal({
+            size: 'wide',
+            eyebrow: `${session.code} • ${pat ? 'Rekam medis pasien' : ''}`,
+            title: session.patientName,
+            subtitle: `${MC.age(p.dob) !== null ? MC.age(p.dob) + ' th' : 'Usia —'} • ${p.gender === 'FEMALE' ? 'Perempuan' : p.gender === 'MALE' ? 'Laki-laki' : '—'} • Alergi: ${p.allergies || 'tidak tercatat'}`,
+            body: `
+            <div style="display:grid;grid-template-columns:1fr 1.5fr;gap:.8rem" class="sess-grid">
+              <div style="display:grid;gap:.5rem;align-content:start">
+                <div style="background:#F8FBFA;border:1px solid var(--mc-line);border-radius:12px;padding:.6rem .7rem">
+                  <div style="font-size:.58rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mc-muted);margin-bottom:.35rem">Data Klinis</div>
+                  ${[
+                      ['NIK', p.nik || '—'],
+                      ['Gol. darah', p.bloodType || '—'],
+                      ['BB / TB', `${p.weight || '—'} / ${p.height || '—'} cm`],
+                      ['BMI', bmi ? `${bmi.value} ${bmi.label}` : '—'],
+                      ['Penyakit bawaan', p.chronic || '—'],
+                  ]
+                      .map(
+                          ([k, v]) => `<div style="display:flex;justify-content:space-between;gap:.4rem;font-size:.68rem;padding:.16rem 0"><span style="color:var(--mc-muted)">${k}</span><span style="font-weight:700;color:var(--mc-ink);text-align:right;max-width:60%">${MC.escape(v)}</span></div>`
+                      )
+                      .join('')}
+                </div>
+                <div style="background:#FFFBF2;border:1px solid #F6E3BD;border-radius:12px;padding:.6rem .7rem">
+                  <div style="font-size:.58rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#A9640F;margin-bottom:.25rem">Alergi Obat</div>
+                  <div style="font-size:.74rem;font-weight:800;color:#B92C2C">${MC.escape(p.allergies || 'Tidak tercatat')}</div>
+                </div>
+                <div style="background:#F8FBFA;border:1px solid var(--mc-line);border-radius:12px;padding:.6rem .7rem">
+                  <div style="font-size:.58rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mc-muted);margin-bottom:.25rem">Keluhan Awal</div>
+                  <p style="font-size:.72rem;color:var(--mc-body);line-height:1.5">${MC.escape(session.complaint)}</p>
+                </div>
+              </div>
+
+              <div style="display:flex;flex-direction:column;min-height:290px">
+                <div style="font-size:.6rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mc-muted);margin-bottom:.4rem">Percakapan</div>
+                <div class="scroll-thin" id="sessMsgs" style="flex:1;max-height:240px;overflow-y:auto;background:#FBFDFC;border:1px solid var(--mc-line);border-radius:12px;padding:.6rem">
+                  ${session.messages
+                      .map(
+                          (mm) => `<div style="margin-bottom:.5rem;display:flex;gap:.4rem;${mm.sender === 'patient' ? 'flex-direction:row-reverse' : ''}">
+                        <div style="max-width:85%;background:${mm.sender === 'patient' ? 'var(--mc-primary)' : mm.sender === 'system' ? '#FFF8EA' : '#fff'};color:${mm.sender === 'patient' ? '#fff' : mm.sender === 'system' ? '#8C5E11' : 'var(--mc-body)'};border:1px solid ${mm.sender === 'patient' ? 'transparent' : 'var(--mc-line)'};border-radius:10px;padding:.4rem .55rem;font-size:.7rem;line-height:1.5">
+                          <div style="font-size:.55rem;font-weight:800;opacity:.65;margin-bottom:.1rem">${mm.sender === 'patient' ? 'Pasien' : mm.sender === 'system' ? 'Sistem' : session.doctorName} • ${MC.fmtTime(mm.at)}</div>
+                          ${MC.escape(mm.text)}
+                        </div>
+                      </div>`
+                      )
+                      .join('')}
+                </div>
+                ${
+                    session.status === 'IN_CHAT'
+                        ? `<div style="display:flex;gap:.4rem;margin-top:.5rem">
+                            <input id="docMsg" class="input" placeholder="Balas pasien..." style="font-size:.75rem">
+                            <button class="btn btn-primary btn-sm" onclick="doctorSend('${session.id}')">${MC.icon('send', 14)}</button>
+                          </div>`
+                        : rx
+                        ? `<div style="margin-top:.5rem;display:flex;gap:.4rem;align-items:center;flex-wrap:wrap"><span class="badge badge-green">Konsultasi selesai</span><button class="btn btn-outline btn-sm" onclick="MC.rx.show(MC.db.data.prescriptions.find(r=>r.id==='${rx.id}'),{actor:'${MC.escape(doctor.name)}'})">${MC.icon('file-text', 13)} Lihat Resep</button></div>`
+                        : ''
+                }
+              </div>
+            </div>`,
+            footer: `
+              <button class="btn btn-outline" data-close>Tutup</button>
+              ${canEnd ? `<button class="btn btn-primary" onclick="finalizeFromModal('${session.id}', this)">${MC.icon('check-check', 14)} Selesaikan &amp; Terbitkan Resep</button>` : ''}`,
+        });
+
+        const css = document.createElement('style');
+        css.textContent = '@media(max-width:700px){.sess-grid{grid-template-columns:1fr!important}}';
+        document.head.appendChild(css);
+        MC.refreshIcons();
+
+        const input = m.$('#docMsg');
+        if (input) {
+            input.focus();
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    doctorSend(session.id, m);
+                }
+            });
+        }
+    }
+
+    function doctorSend(sessionId, modalRef) {
+        const m = modalRef || null;
+        const input = document.getElementById('docMsg');
+        if (!input) return;
+        const text = input.value.trim();
+        if (!text) return;
+        const data = MC.db.data;
+        const s = data.sessions.find((x) => x.id === sessionId);
+        if (!s) return;
+        s.messages.push({ id: MC.uid('msg'), sender: 'doctor', text, at: new Date().toISOString() });
+        MC.store.write(data);
+        input.value = '';
+        const box = document.getElementById('sessMsgs');
+        if (box) {
+            box.innerHTML = s.messages
+                .map(
+                    (mm) => `<div style="margin-bottom:.5rem;display:flex;gap:.4rem;${mm.sender === 'patient' ? 'flex-direction:row-reverse' : ''}">
+                    <div style="max-width:85%;background:${mm.sender === 'patient' ? 'var(--mc-primary)' : mm.sender === 'system' ? '#FFF8EA' : '#fff'};color:${mm.sender === 'patient' ? '#fff' : mm.sender === 'system' ? '#8C5E11' : 'var(--mc-body)'};border:1px solid ${mm.sender === 'patient' ? 'transparent' : 'var(--mc-line)'};border-radius:10px;padding:.4rem .55rem;font-size:.7rem;line-height:1.5">
+                      <div style="font-size:.55rem;font-weight:800;opacity:.65;margin-bottom:.1rem">${mm.sender === 'patient' ? 'Pasien' : mm.sender === 'system' ? 'Sistem' : s.doctorName} • ${MC.fmtTime(mm.at)}</div>
+                      ${MC.escape(mm.text)}
+                    </div>
+                  </div>`
+                )
+                .join('');
+            box.scrollTop = box.scrollHeight;
+        }
+        MC.db.notify('patient', s.patientId, `Pesan baru dari ${s.doctorName}.`);
+    }
+
+    function finalizeFromModal(sessionId, btn) {
+        const session = MC.db.data.sessions.find((s) => s.id === sessionId);
+        if (!session) return;
+        btn.disabled = true;
+        btn.innerHTML = 'Menerbitkan...';
+        setTimeout(() => {
+            const res = MC.engine.finalize(session);
+            if (!res.ok) {
+                MC.toast(res.message, 'error');
+                btn.disabled = false;
+                btn.innerHTML = 'Selesaikan';
+                return;
+            }
+            if (res.conflicts.length) MC.toast('Obat dihindari karena alergi: ' + res.conflicts.join(', '), 'warn');
+            document.querySelectorAll('.mc-modal-backdrop').forEach((b) => b.remove());
+            MC.toast('E-resep ' + res.rx.rxNumber + ' diterbitkan.', 'success');
+            setTimeout(() => MC.rx.show(res.rx, { actor: doctor.name }), 350);
+            render();
+        }, 500);
+    }
+
+    function viewRx(id) {
+        const rx = MC.db.data.prescriptions.find((r) => r.id === id);
+        if (rx) MC.rx.show(rx, { actor: doctor.name });
+    }
+
+    /* ================================================================ misc */
+    function setTab(t) {
+        tab = t;
+        const url = t === 'overview' ? 'doctor.html' : 'doctor.html?tab=' + t;
+        history.replaceState(null, '', url);
+        render();
+        MC.refreshIcons();
+    }
+
+    function toggleAvailability() {
+        const data = MC.db.data;
+        const d = data.doctors.find((x) => x.id === doctor.id);
+        d.active = !d.active;
+        MC.store.write(data);
+        MC.db.log(doctor.name, 'TOGGLE_AVAILABILITY', d.active ? 'Praktik diaktifkan.' : 'Praktik dijeda.', 'info');
+        MC.toast(d.active ? 'Praktik aktif. Anda menerima sesi baru.' : 'Praktik dijeda.', d.active ? 'success' : 'warn');
+        setTimeout(() => location.reload(), 700);
+    }
+
+    function saveSchedule(e) {
+        e.preventDefault();
+        const data = MC.db.data;
+        const d = data.doctors.find((x) => x.id === doctor.id);
+        d.schedule = document.getElementById('sched').value.trim();
+        d.experience = parseInt(document.getElementById('exp').value, 10) || 0;
+        d.specId = document.getElementById('specSel').value;
+        d.about = document.getElementById('about').value.trim();
+        const spec = MC.db.specById(d.specId);
+        d.title = spec ? spec.name : d.title;
+        MC.store.write(data);
+        MC.toast('Jadwal praktik diperbarui.', 'success');
+        render();
+    }
+
+    if (doctor) render();
+</script>
+</body>
+</html>

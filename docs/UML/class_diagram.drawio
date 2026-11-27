@@ -1,0 +1,413 @@
+<mxfile host="app.diagrams.net" modified="2026-11-19T06:00:00.000Z" agent="MedicareConsult/1.0" version="24.0.0">
+  <diagram id="class-medicare-production" name="Class Diagram - Real Production Domain Architecture">
+    <mxGraphModel dx="2400" dy="1600" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2400" pageHeight="1800" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Header Title Banner -->
+        <mxCell id="cls_title" value="CLASS DIAGRAM — ARSITEKTUR DOMAIN SISTEM TELEMEDIS MEDICARE CONSULT (REAL PRODUCTION)" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=20;fontStyle=1;fontColor=#0D6E65;" vertex="1" parent="1">
+          <mxGeometry x="600" y="20" width="1200" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_subtitle" value="Model Domain Object-Oriented Berstandar Enterprise: Entity Models, Value Objects, Business Services, &amp; Integrity Checkers" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=13;fontColor=#5A6B67;" vertex="1" parent="1">
+          <mxGeometry x="600" y="55" width="1200" height="25" as="geometry" />
+        </mxCell>
+
+        <!-- ======================================================== -->
+        <!-- 1. USER &amp; IDENTITY DOMAIN (TOP LEFT)                    -->
+        <!-- ======================================================== -->
+
+        <!-- Class: User -->
+        <mxCell id="c_user" value="User" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0D6E65;strokeWidth=1.5;fontColor=#112320;" vertex="1" parent="1">
+          <mxGeometry x="80" y="120" width="260" height="210" as="geometry" />
+        </mxCell>
+        <mxCell id="c_user_a" value="- id: UUID&#xa;- email: string&#xa;- passwordHash: string&#xa;- fullName: string&#xa;- phoneNumber: string&#xa;- role: UserRole&#xa;- isEmailVerified: boolean&#xa;- createdAt: DateTime&#xa;- updatedAt: DateTime" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;fontColor=#112320;" vertex="1" parent="c_user">
+          <mxGeometry y="26" width="260" height="134" as="geometry" />
+        </mxCell>
+        <mxCell id="c_user_s" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#0D6E65;" vertex="1" parent="c_user">
+          <mxGeometry y="160" width="260" height="8" as="geometry" />
+        </mxCell>
+        <mxCell id="c_user_m" value="+ verifyPassword(plainText: string): boolean&#xa;+ updatePassword(newPassword: string): void&#xa;+ hasRole(role: UserRole): boolean" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;fontColor=#112320;" vertex="1" parent="c_user">
+          <mxGeometry y="168" width="260" height="42" as="geometry" />
+        </mxCell>
+
+        <!-- Class: Patient (Extends User) -->
+        <mxCell id="c_patient" value="Patient" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#E8F4F2;strokeColor=#0D6E65;strokeWidth=2;fontColor=#0D6E65;" vertex="1" parent="1">
+          <mxGeometry x="70" y="390" width="280" height="260" as="geometry" />
+        </mxCell>
+        <mxCell id="c_patient_a" value="- nik: string&#xa;- dateOfBirth: Date&#xa;- gender: GenderType&#xa;- bloodType: BloodType&#xa;- weightKg: float&#xa;- heightCm: float&#xa;- drugAllergies: List&lt;string&gt;&#xa;- chronicDiseases: List&lt;string&gt;&#xa;- isProfileCompleted: boolean" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;fontColor=#112320;" vertex="1" parent="c_patient">
+          <mxGeometry y="26" width="280" height="144" as="geometry" />
+        </mxCell>
+        <mxCell id="c_patient_s" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#0D6E65;" vertex="1" parent="c_patient">
+          <mxGeometry y="170" width="280" height="8" as="geometry" />
+        </mxCell>
+        <mxCell id="c_patient_m" value="+ isGatekeeperPassed(): boolean&#xa;+ calculateAge(): int&#xa;+ calculateBMI(): float&#xa;+ hasAllergyTo(medicineName: string): boolean&#xa;+ updateMedicalProfile(dto: MedicalProfileDTO): void" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;fontColor=#112320;" vertex="1" parent="c_patient">
+          <mxGeometry y="178" width="280" height="82" as="geometry" />
+        </mxCell>
+
+        <!-- Generalization: Patient -> User -->
+        <mxCell id="rel_patient_user" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=0;strokeColor=#0D6E65;strokeWidth=2;" edge="1" parent="1" source="c_patient" target="c_user">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- ======================================================== -->
+        <!-- 2. DOCTOR &amp; SPECIALIZATION DOMAIN                       -->
+        <!-- ======================================================== -->
+
+        <!-- Class: Specialization -->
+        <mxCell id="c_spec" value="Specialization" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0D6E65;strokeWidth=1.5;fontColor=#112320;" vertex="1" parent="1">
+          <mxGeometry x="410" y="120" width="240" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="c_spec_a" value="- id: int&#xa;- code: string&#xa;- name: string&#xa;- description: string&#xa;- isActive: boolean" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;fontColor=#112320;" vertex="1" parent="c_spec">
+          <mxGeometry y="26" width="240" height="74" as="geometry" />
+        </mxCell>
+        <mxCell id="c_spec_s" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#0D6E65;" vertex="1" parent="c_spec">
+          <mxGeometry y="100" width="240" height="8" as="geometry" />
+        </mxCell>
+        <mxCell id="c_spec_m" value="+ getActiveDoctors(): List&lt;BotDoctor&gt;&#xa;+ deactivate(): void" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;fontColor=#112320;" vertex="1" parent="c_spec">
+          <mxGeometry y="108" width="240" height="42" as="geometry" />
+        </mxCell>
+
+        <!-- Class: BotDoctor -->
+        <mxCell id="c_bot" value="BotDoctor" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0D6E65;strokeWidth=1.5;fontColor=#112320;" vertex="1" parent="1">
+          <mxGeometry x="410" y="340" width="260" height="230" as="geometry" />
+        </mxCell>
+        <mxCell id="c_bot_a" value="- id: int&#xa;- specializationId: int&#xa;- name: string&#xa;- title: string&#xa;- sipNumber: string&#xa;- avatarUrl: string&#xa;- systemPrompt: string&#xa;- modelName: string&#xa;- isActive: boolean" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;fontColor=#112320;" vertex="1" parent="c_bot">
+          <mxGeometry y="26" width="260" height="134" as="geometry" />
+        </mxCell>
+        <mxCell id="c_bot_s" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#0D6E65;" vertex="1" parent="c_bot">
+          <mxGeometry y="160" width="260" height="8" as="geometry" />
+        </mxCell>
+        <mxCell id="c_bot_m" value="+ buildSystemInstruction(): string&#xa;+ generateGreeting(patient: Patient): string&#xa;+ signPrescription(rx: Prescription): string" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;fontColor=#112320;" vertex="1" parent="c_bot">
+          <mxGeometry y="168" width="260" height="62" as="geometry" />
+        </mxCell>
+
+        <!-- Association: BotDoctor -> Specialization (1..* -> 1) -->
+        <mxCell id="rel_bot_spec" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0D6E65;endArrow=open;endFill=0;" edge="1" parent="1" source="c_bot" target="c_spec">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl_bot_spec_1" value="1" style="edgeLabel;resizable=0;html=1;align=left;verticalAlign=bottom;fontSize=11;fontColor=#5A6B67;" connectable="0" vertex="1" parent="rel_bot_spec">
+          <mxGeometry x="0.8" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl_bot_spec_m" value="1..*" style="edgeLabel;resizable=0;html=1;align=right;verticalAlign=top;fontSize=11;fontColor=#5A6B67;" connectable="0" vertex="1" parent="rel_bot_spec">
+          <mxGeometry x="-0.8" relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- ======================================================== -->
+        <!-- 3. TRIAGE &amp; SYMPTOM DOMAIN                             -->
+        <!-- ======================================================== -->
+
+        <!-- Class: SymptomCategory -->
+        <mxCell id="c_sym_cat" value="SymptomCategory" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0D6E65;strokeWidth=1.5;fontColor=#112320;" vertex="1" parent="1">
+          <mxGeometry x="720" y="120" width="240" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="c_sym_cat_a" value="- id: int&#xa;- code: string&#xa;- name: string&#xa;- type: CategoryType&#xa;- description: string&#xa;- iconName: string" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;fontColor=#112320;" vertex="1" parent="c_sym_cat">
+          <mxGeometry y="26" width="240" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="c_sym_cat_s" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#0D6E65;" vertex="1" parent="c_sym_cat">
+          <mxGeometry y="110" width="240" height="8" as="geometry" />
+        </mxCell>
+        <mxCell id="c_sym_cat_m" value="+ getSymptoms(): List&lt;Symptom&gt;&#xa;+ isOrganSpecific(): boolean" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;fontColor=#112320;" vertex="1" parent="c_sym_cat">
+          <mxGeometry y="118" width="240" height="32" as="geometry" />
+        </mxCell>
+
+        <!-- Class: Symptom -->
+        <mxCell id="c_sym" value="Symptom" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0D6E65;strokeWidth=1.5;fontColor=#112320;" vertex="1" parent="1">
+          <mxGeometry x="720" y="340" width="250" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="c_sym_a" value="- id: int&#xa;- categoryId: int&#xa;- name: string&#xa;- keywords: List&lt;string&gt;&#xa;- targetSpecializationId: int&#xa;- isRedFlag: boolean&#xa;- severityLevel: int" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;fontColor=#112320;" vertex="1" parent="c_sym">
+          <mxGeometry y="26" width="250" height="104" as="geometry" />
+        </mxCell>
+        <mxCell id="c_sym_s" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#0D6E65;" vertex="1" parent="c_sym">
+          <mxGeometry y="130" width="250" height="8" as="geometry" />
+        </mxCell>
+        <mxCell id="c_sym_m" value="+ matchesKeywords(text: string): boolean&#xa;+ isEmergencyCondition(): boolean&#xa;+ getTargetSpecialization(): Specialization" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;fontColor=#112320;" vertex="1" parent="c_sym">
+          <mxGeometry y="138" width="250" height="52" as="geometry" />
+        </mxCell>
+
+        <!-- Composition: SymptomCategory * -> 1 Symptom -->
+        <mxCell id="rel_cat_sym" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=open;endFill=0;startArrow=diamond;startFill=1;strokeColor=#0D6E65;" edge="1" parent="1" source="c_sym_cat" target="c_sym">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- ======================================================== -->
+        <!-- 4. CONSULTATION &amp; REAL-TIME COMMUNICATION DOMAIN       -->
+        <!-- ======================================================== -->
+
+        <!-- Class: ConsultationSession -->
+        <mxCell id="c_session" value="ConsultationSession" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#E8F4F2;strokeColor=#0D6E65;strokeWidth=2;fontColor=#0D6E65;" vertex="1" parent="1">
+          <mxGeometry x="1030" y="120" width="300" height="270" as="geometry" />
+        </mxCell>
+        <mxCell id="c_session_a" value="- id: UUID&#xa;- sessionCode: string&#xa;- patientId: UUID&#xa;- botDoctorId: int&#xa;- initialCategoryId: int&#xa;- triageSummary: string&#xa;- status: ConsultationStatus&#xa;- startedAt: DateTime&#xa;- completedAt: DateTime&#xa;- redFlagTriggered: boolean" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;fontColor=#112320;" vertex="1" parent="c_session">
+          <mxGeometry y="26" width="300" height="154" as="geometry" />
+        </mxCell>
+        <mxCell id="c_session_s" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#0D6E65;" vertex="1" parent="c_session">
+          <mxGeometry y="180" width="300" height="8" as="geometry" />
+        </mxCell>
+        <mxCell id="c_session_m" value="+ startChatSession(doctor: BotDoctor): void&#xa;+ appendMessage(msg: ChatMessage): void&#xa;+ closeConsultation(diag: Diagnosis): void&#xa;+ triggerEmergencyReferral(): void&#xa;+ getDurationMinutes(): int" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;fontColor=#112320;" vertex="1" parent="c_session">
+          <mxGeometry y="188" width="300" height="82" as="geometry" />
+        </mxCell>
+
+        <!-- Association: Patient (1) -> ConsultationSession (0..*) -->
+        <mxCell id="rel_patient_session" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0D6E65;strokeWidth=1.5;endArrow=open;endFill=0;" edge="1" parent="1" source="c_patient" target="c_session">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="210" y="700" />
+              <mxPoint x="1100" y="700" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="lbl_ps_1" value="1" style="edgeLabel;resizable=0;html=1;align=left;verticalAlign=bottom;fontSize=11;fontColor=#5A6B67;" connectable="0" vertex="1" parent="rel_patient_session">
+          <mxGeometry x="-0.85" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl_ps_m" value="0..*" style="edgeLabel;resizable=0;html=1;align=right;verticalAlign=top;fontSize=11;fontColor=#5A6B67;" connectable="0" vertex="1" parent="rel_patient_session">
+          <mxGeometry x="0.85" relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Class: ChatMessage -->
+        <mxCell id="c_chat" value="ChatMessage" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0D6E65;strokeWidth=1.5;fontColor=#112320;" vertex="1" parent="1">
+          <mxGeometry x="1030" y="460" width="280" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="c_chat_a" value="- id: bigint&#xa;- sessionId: UUID&#xa;- senderType: SenderType&#xa;- messageText: string&#xa;- metadataJson: JSONMap&#xa;- sentAt: DateTime&#xa;- isRead: boolean" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;fontColor=#112320;" vertex="1" parent="c_chat">
+          <mxGeometry y="26" width="280" height="104" as="geometry" />
+        </mxCell>
+        <mxCell id="c_chat_s" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#0D6E65;" vertex="1" parent="c_chat">
+          <mxGeometry y="130" width="280" height="8" as="geometry" />
+        </mxCell>
+        <mxCell id="c_chat_m" value="+ isFromDoctor(): boolean&#xa;+ hasPrescriptionCard(): boolean&#xa;+ getFormattedTimestamp(): string" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;fontColor=#112320;" vertex="1" parent="c_chat">
+          <mxGeometry y="138" width="280" height="52" as="geometry" />
+        </mxCell>
+
+        <!-- Composition: Session (1) *-> ChatMessage (0..*) -->
+        <mxCell id="rel_session_chat" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=open;endFill=0;startArrow=diamond;startFill=1;strokeColor=#0D6E65;strokeWidth=1.5;" edge="1" parent="1" source="c_session" target="c_chat">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Class: Diagnosis -->
+        <mxCell id="c_diag" value="Diagnosis" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0D6E65;strokeWidth=1.5;fontColor=#112320;" vertex="1" parent="1">
+          <mxGeometry x="1390" y="120" width="280" height="230" as="geometry" />
+        </mxCell>
+        <mxCell id="c_diag_a" value="- id: bigint&#xa;- sessionId: UUID&#xa;- primaryDiagnosis: string&#xa;- icd10Code: string&#xa;- differentialDiagnosis: List&lt;string&gt;&#xa;- nonPharmacologicalTherapy: string&#xa;- followUpAdvice: string&#xa;- clinicalNotes: string&#xa;- diagnosedAt: DateTime" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;fontColor=#112320;" vertex="1" parent="c_diag">
+          <mxGeometry y="26" width="280" height="134" as="geometry" />
+        </mxCell>
+        <mxCell id="c_diag_s" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#0D6E65;" vertex="1" parent="c_diag">
+          <mxGeometry y="160" width="280" height="8" as="geometry" />
+        </mxCell>
+        <mxCell id="c_diag_m" value="+ getFormattedICD10(): string&#xa;+ generatePrescriptionPrerequisites(): DTO&#xa;+ isConfirmed(): boolean" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;fontColor=#112320;" vertex="1" parent="c_diag">
+          <mxGeometry y="168" width="280" height="62" as="geometry" />
+        </mxCell>
+
+        <!-- 1-to-1 Association: Session <-> Diagnosis -->
+        <mxCell id="rel_session_diag" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=open;endFill=0;strokeColor=#0D6E65;strokeWidth=1.5;" edge="1" parent="1" source="c_session" target="c_diag">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl_sd_1" value="1" style="edgeLabel;resizable=0;html=1;align=left;verticalAlign=bottom;fontSize=11;fontColor=#5A6B67;" connectable="0" vertex="1" parent="rel_session_diag">
+          <mxGeometry x="-0.8" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl_sd_2" value="0..1" style="edgeLabel;resizable=0;html=1;align=right;verticalAlign=top;fontSize=11;fontColor=#5A6B67;" connectable="0" vertex="1" parent="rel_session_diag">
+          <mxGeometry x="0.8" relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- ======================================================== -->
+        <!-- 5. PHARMACY &amp; PRESCRIPTION DOMAIN                       -->
+        <!-- ======================================================== -->
+
+        <!-- Class: Prescription -->
+        <mxCell id="c_rx" value="Prescription" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#E8F4F2;strokeColor=#0D6E65;strokeWidth=2;fontColor=#0D6E65;" vertex="1" parent="1">
+          <mxGeometry x="1390" y="420" width="290" height="260" as="geometry" />
+        </mxCell>
+        <mxCell id="c_rx_a" value="- id: bigint&#xa;- sessionId: UUID&#xa;- prescriptionNumber: string&#xa;- issuedAt: DateTime&#xa;- expiresAt: DateTime&#xa;- qrCodeHash: string&#xa;- pdfFileUrl: string&#xa;- isRedeemed: boolean&#xa;- status: PrescriptionStatus" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;fontColor=#112320;" vertex="1" parent="c_rx">
+          <mxGeometry y="26" width="290" height="134" as="geometry" />
+        </mxCell>
+        <mxCell id="c_rx_s" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#0D6E65;" vertex="1" parent="c_rx">
+          <mxGeometry y="160" width="290" height="8" as="geometry" />
+        </mxCell>
+        <mxCell id="c_rx_m" value="+ addItem(item: PrescriptionItem): void&#xa;+ isValidForRedemption(): boolean&#xa;+ verifyQRHash(inputHash: string): boolean&#xa;+ generateVerificationUrl(): string&#xa;+ markAsRedeemed(pharmacyName: string): void" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;fontColor=#112320;" vertex="1" parent="c_rx">
+          <mxGeometry y="168" width="290" height="92" as="geometry" />
+        </mxCell>
+
+        <!-- Association: Diagnosis (1) -> Prescription (0..1) -->
+        <mxCell id="rel_diag_rx" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=open;endFill=0;strokeColor=#0D6E65;strokeWidth=1.5;" edge="1" parent="1" source="c_diag" target="c_rx">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Class: PrescriptionItem -->
+        <mxCell id="c_rx_item" value="PrescriptionItem" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0D6E65;strokeWidth=1.5;fontColor=#112320;" vertex="1" parent="1">
+          <mxGeometry x="1740" y="420" width="270" height="230" as="geometry" />
+        </mxCell>
+        <mxCell id="c_rx_item_a" value="- id: bigint&#xa;- prescriptionId: bigint&#xa;- medicineId: int&#xa;- dosage: string&#xa;- frequency: string&#xa;- administrationTiming: string&#xa;- quantity: int&#xa;- packagingUnit: string&#xa;- specialInstructions: string" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;fontColor=#112320;" vertex="1" parent="c_rx_item">
+          <mxGeometry y="26" width="270" height="134" as="geometry" />
+        </mxCell>
+        <mxCell id="c_rx_item_s" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#0D6E65;" vertex="1" parent="c_rx_item">
+          <mxGeometry y="160" width="270" height="8" as="geometry" />
+        </mxCell>
+        <mxCell id="c_rx_item_m" value="+ getLatinFormula(): string&#xa;+ getReadableInstructions(): string&#xa;+ calculateSubtotalPrice(): Decimal" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;fontColor=#112320;" vertex="1" parent="c_rx_item">
+          <mxGeometry y="168" width="270" height="62" as="geometry" />
+        </mxCell>
+
+        <!-- Composition: Prescription (1) *-> PrescriptionItem (1..*) -->
+        <mxCell id="rel_rx_items" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=open;endFill=0;startArrow=diamond;startFill=1;strokeColor=#0D6E65;strokeWidth=1.5;" edge="1" parent="1" source="c_rx" target="c_rx_item">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl_rx_1" value="1" style="edgeLabel;resizable=0;html=1;align=left;verticalAlign=bottom;fontSize=11;fontColor=#5A6B67;" connectable="0" vertex="1" parent="rel_rx_items">
+          <mxGeometry x="-0.8" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl_rx_m" value="1..*" style="edgeLabel;resizable=0;html=1;align=right;verticalAlign=top;fontSize=11;fontColor=#5A6B67;" connectable="0" vertex="1" parent="rel_rx_items">
+          <mxGeometry x="0.8" relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Class: Medicine -->
+        <mxCell id="c_med" value="Medicine" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0D6E65;strokeWidth=1.5;fontColor=#112320;" vertex="1" parent="1">
+          <mxGeometry x="1740" y="120" width="270" height="240" as="geometry" />
+        </mxCell>
+        <mxCell id="c_med_a" value="- id: int&#xa;- code: string&#xa;- genericName: string&#xa;- brandName: string&#xa;- category: MedicineCategory&#xa;- dosageForm: string&#xa;- standardStrength: string&#xa;- maxDailyDose: string&#xa;- contraindications: List&lt;string&gt;&#xa;- isPrescriptionRequired: boolean" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;fontColor=#112320;" vertex="1" parent="c_med">
+          <mxGeometry y="26" width="270" height="144" as="geometry" />
+        </mxCell>
+        <mxCell id="c_med_s" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#0D6E65;" vertex="1" parent="c_med">
+          <mxGeometry y="170" width="270" height="8" as="geometry" />
+        </mxCell>
+        <mxCell id="c_med_m" value="+ isSafeForTelehealth(): boolean&#xa;+ hasAllergen(allergyName: string): boolean&#xa;+ validateDoseLimit(dose: float): boolean" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;fontColor=#112320;" vertex="1" parent="c_med">
+          <mxGeometry y="178" width="270" height="62" as="geometry" />
+        </mxCell>
+
+        <!-- Association: PrescriptionItem (0..*) -> Medicine (1) -->
+        <mxCell id="rel_item_med" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=open;endFill=0;strokeColor=#0D6E65;strokeWidth=1.5;" edge="1" parent="1" source="c_rx_item" target="c_med">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- ======================================================== -->
+        <!-- 6. BUSINESS LOGIC &amp; APPLICATION SERVICES LAYER          -->
+        <!-- ======================================================== -->
+
+        <!-- Service: GatekeeperService -->
+        <mxCell id="s_gatekeeper" value="GatekeeperService" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0D6E65;strokeWidth=1.5;fontColor=#112320;" vertex="1" parent="1">
+          <mxGeometry x="70" y="760" width="280" height="170" as="geometry" />
+        </mxCell>
+        <mxCell id="s_gatekeeper_a" value="- patientRepo: PatientRepository&#xa;- auditLogger: AuditLogger" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;fontColor=#112320;" vertex="1" parent="s_gatekeeper">
+          <mxGeometry y="26" width="280" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="s_gatekeeper_s" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#0D6E65;" vertex="1" parent="s_gatekeeper">
+          <mxGeometry y="70" width="280" height="8" as="geometry" />
+        </mxCell>
+        <mxCell id="s_gatekeeper_m" value="+ verifyPatientProfile(userId: UUID): GatekeeperResult&#xa;+ saveMedicalProfile(dto: MedicalProfileDTO): Patient&#xa;+ checkMissingMandatoryFields(p: Patient): List&lt;string&gt;&#xa;+ calculateCompletionPercentage(p: Patient): int" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;fontColor=#112320;" vertex="1" parent="s_gatekeeper">
+          <mxGeometry y="78" width="280" height="92" as="geometry" />
+        </mxCell>
+
+        <!-- Service: TriageService -->
+        <mxCell id="s_triage" value="TriageService" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0D6E65;strokeWidth=1.5;fontColor=#112320;" vertex="1" parent="1">
+          <mxGeometry x="400" y="760" width="300" height="170" as="geometry" />
+        </mxCell>
+        <mxCell id="s_triage_a" value="- symptomRepo: SymptomRepository&#xa;- specializationRepo: SpecializationRepository&#xa;- nlpClassifier: MedicalNLPClassifier" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;fontColor=#112320;" vertex="1" parent="s_triage">
+          <mxGeometry y="26" width="300" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="s_triage_s" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#0D6E65;" vertex="1" parent="s_triage">
+          <mxGeometry y="80" width="300" height="8" as="geometry" />
+        </mxCell>
+        <mxCell id="s_triage_m" value="+ evaluateInitialComplaint(dto: ComplaintDTO): TriageResult&#xa;+ detectRedFlags(complaintText: string): boolean&#xa;+ routeToSpecialist(symptomIds: List&lt;int&gt;): Specialization&#xa;+ buildTriageHandoverPayload(session: Session): HandoverDTO" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;fontColor=#112320;" vertex="1" parent="s_triage">
+          <mxGeometry y="88" width="300" height="82" as="geometry" />
+        </mxCell>
+
+        <!-- Service: GeminiConsultationService -->
+        <mxCell id="s_gemini" value="GeminiConsultationService" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#FFFBEB;strokeColor=#F59E0B;strokeWidth=1.5;fontColor=#92400E;" vertex="1" parent="1">
+          <mxGeometry x="750" y="760" width="320" height="200" as="geometry" />
+        </mxCell>
+        <mxCell id="s_gemini_a" value="- geminiApiClient: GeminiAPIClient&#xa;- botDoctorRepo: BotDoctorRepository&#xa;- chatSessionRepo: SessionRepository&#xa;- promptTemplateEngine: PromptEngine" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;fontColor=#112320;" vertex="1" parent="s_gemini">
+          <mxGeometry y="26" width="320" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="s_gemini_s" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#F59E0B;" vertex="1" parent="s_gemini">
+          <mxGeometry y="90" width="320" height="8" as="geometry" />
+        </mxCell>
+        <mxCell id="s_gemini_m" value="+ startSession(session: Session, bot: BotDoctor): ChatMessage&#xa;+ processPatientReply(session: Session, text: string): ChatMessage&#xa;+ evaluateAnamnesisSufficiency(history: List&lt;Msg&gt;): boolean&#xa;+ extractClinicalConclusion(history: List&lt;Msg&gt;): ClinicalDiagnosisDTO&#xa;+ fallbackEmergencyCheck(reply: string): boolean" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;fontColor=#112320;" vertex="1" parent="s_gemini">
+          <mxGeometry y="98" width="320" height="102" as="geometry" />
+        </mxCell>
+
+        <!-- Service: AllergySafetyChecker -->
+        <mxCell id="s_allergy" value="AllergySafetyChecker" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0D6E65;strokeWidth=1.5;fontColor=#112320;" vertex="1" parent="1">
+          <mxGeometry x="1120" y="760" width="280" height="170" as="geometry" />
+        </mxCell>
+        <mxCell id="s_allergy_a" value="- medicineRepo: MedicineRepository&#xa;- crossSensitivityTable: CrossMatrix" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;fontColor=#112320;" vertex="1" parent="s_allergy">
+          <mxGeometry y="26" width="280" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="s_allergy_s" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#0D6E65;" vertex="1" parent="s_allergy">
+          <mxGeometry y="70" width="280" height="8" as="geometry" />
+        </mxCell>
+        <mxCell id="s_allergy_m" value="+ validatePrescriptionSafety(p: Patient, meds: List&lt;Med&gt;): SafetyReport&#xa;+ hasPenicillinCrossReactivity(med: Medicine): boolean&#xa;+ getSafeSubstitutes(allergenMed: Medicine): List&lt;Medicine&gt;&#xa;+ logAllergyWarning(p: Patient, med: Medicine): void" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;fontColor=#112320;" vertex="1" parent="s_allergy">
+          <mxGeometry y="78" width="280" height="92" as="geometry" />
+        </mxCell>
+
+        <!-- Service: PrescriptionService -->
+        <mxCell id="s_prescription" value="PrescriptionService" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0D6E65;strokeWidth=1.5;fontColor=#112320;" vertex="1" parent="1">
+          <mxGeometry x="1440" y="760" width="300" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="s_prescription_a" value="- rxRepo: PrescriptionRepository&#xa;- safetyChecker: AllergySafetyChecker&#xa;- pdfRenderer: PdfRecipeRenderer&#xa;- cryptoService: QRCodeCryptoService" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;fontColor=#112320;" vertex="1" parent="s_prescription">
+          <mxGeometry y="26" width="300" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="s_prescription_s" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#0D6E65;" vertex="1" parent="s_prescription">
+          <mxGeometry y="90" width="300" height="8" as="geometry" />
+        </mxCell>
+        <mxCell id="s_prescription_m" value="+ issuePrescription(sessionId: UUID, rawItems: List&lt;DTO&gt;): Prescription&#xa;+ generateSecureQRHash(rx: Prescription): string&#xa;+ generatePdfDocument(rxId: bigint): string&#xa;+ verifyPrescriptionAuthenticity(rxNo: string, hash: string): boolean&#xa;+ redeemPrescription(rxNo: string, pharmacyName: string): boolean" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;fontColor=#112320;" vertex="1" parent="s_prescription">
+          <mxGeometry y="98" width="300" height="92" as="geometry" />
+        </mxCell>
+
+        <!-- Service: PdfRecipeRenderer -->
+        <mxCell id="s_pdf" value="PdfRecipeRenderer" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0D6E65;strokeWidth=1.5;fontColor=#112320;" vertex="1" parent="1">
+          <mxGeometry x="1780" y="760" width="280" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="s_pdf_a" value="- pdfTemplateEngine: TemplateEngine&#xa;- storageService: CloudStorageService&#xa;- qrGenerator: QRCodeGenerator" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;fontColor=#112320;" vertex="1" parent="s_pdf">
+          <mxGeometry y="26" width="280" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="s_pdf_s" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#0D6E65;" vertex="1" parent="s_pdf">
+          <mxGeometry y="80" width="280" height="8" as="geometry" />
+        </mxCell>
+        <mxCell id="s_pdf_m" value="+ renderPrintReadyA5(rx: Prescription): byte[]&#xa;+ embedDoctorDigitalSignature(doc: BotDoctor): void&#xa;+ generateWatermarkAndDisclaimer(): void&#xa;+ uploadAndGetSignedUrl(pdfBytes: byte[]): string" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;fontColor=#112320;" vertex="1" parent="s_pdf">
+          <mxGeometry y="88" width="280" height="72" as="geometry" />
+        </mxCell>
+
+        <!-- Dependencies between services -->
+        <mxCell id="dep_rx_safety" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;endArrow=open;strokeColor=#0D6E65;" edge="1" parent="1" source="s_prescription" target="s_allergy">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="dep_rx_pdf" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;endArrow=open;strokeColor=#0D6E65;" edge="1" parent="1" source="s_prescription" target="s_pdf">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- ======================================================== -->
+        <!-- 7. ENUMERATIONS &amp; VALUE OBJECTS (BOTTOM RIGHT)          -->
+        <!-- ======================================================== -->
+
+        <!-- Enum: UserRole -->
+        <mxCell id="en_role" value="&lt;&lt;enumeration&gt;&gt;&#xa;UserRole" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#F8FAF9;strokeColor=#0D6E65;strokeWidth=1;fontColor=#112320;" vertex="1" parent="1">
+          <mxGeometry x="80" y="1000" width="160" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="en_role_c" value="+ PATIENT&#xa;+ DOCTOR_BOT&#xa;+ CLINICAL_ADMIN&#xa;+ SYSTEM_SUPERADMIN" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;fontColor=#112320;" vertex="1" parent="en_role">
+          <mxGeometry y="30" width="160" height="80" as="geometry" />
+        </mxCell>
+
+        <!-- Enum: ConsultationStatus -->
+        <mxCell id="en_status" value="&lt;&lt;enumeration&gt;&gt;&#xa;ConsultationStatus" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#F8FAF9;strokeColor=#0D6E65;strokeWidth=1;fontColor=#112320;" vertex="1" parent="1">
+          <mxGeometry x="270" y="1000" width="180" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="en_status_c" value="+ IN_TRIAGE&#xa;+ IN_CHAT&#xa;+ COMPLETED&#xa;+ EMERGENCY_REFERRED&#xa;+ CANCELLED" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;fontColor=#112320;" vertex="1" parent="en_status">
+          <mxGeometry y="30" width="180" height="90" as="geometry" />
+        </mxCell>
+
+        <!-- Enum: SenderType -->
+        <mxCell id="en_sender" value="&lt;&lt;enumeration&gt;&gt;&#xa;SenderType" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#F8FAF9;strokeColor=#0D6E65;strokeWidth=1;fontColor=#112320;" vertex="1" parent="1">
+          <mxGeometry x="480" y="1000" width="160" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="en_sender_c" value="+ PATIENT&#xa;+ TRIAGE_BOT&#xa;+ DOCTOR_BOT&#xa;+ SYSTEM_ALERT" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;fontColor=#112320;" vertex="1" parent="en_sender">
+          <mxGeometry y="30" width="160" height="80" as="geometry" />
+        </mxCell>
+
+        <!-- Enum: MedicineCategory -->
+        <mxCell id="en_med" value="&lt;&lt;enumeration&gt;&gt;&#xa;MedicineCategory" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#F8FAF9;strokeColor=#0D6E65;strokeWidth=1;fontColor=#112320;" vertex="1" parent="1">
+          <mxGeometry x="670" y="1000" width="170" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="en_med_c" value="+ OBAT_BEBAS (Hijau)&#xa;+ BEBAS_TERBATAS (Biru)&#xa;+ OBAT_KERAS (Merah - K)&#xa;+ FITOFARMAKA (Herbal)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=6;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;fontColor=#112320;" vertex="1" parent="en_med">
+          <mxGeometry y="30" width="170" height="80" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

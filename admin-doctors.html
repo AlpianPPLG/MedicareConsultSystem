@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dokter & Persona — Admin Medicare Consult</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/theme.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+<script src="assets/js/db.js"></script>
+<script src="assets/js/auth.js"></script>
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/admin.js"></script>
+<script src="assets/js/shell.js"></script>
+<script>
+    const ctx = MC.mountShell({ role: 'admin', active: 'admin-doctors', title: 'Dokter & Persona', eyebrow: 'Administrator' });
+    const admin = ctx.user;
+    let specFilter = 'all';
+    let statusFilter = 'all';
+    let query = '';
+
+    function doctorRows() {
+        const data = MC.db.data;
+        return data.doctors
+            .map((d) => ({ doctor: d, user: data.users.find((u) => u.id === d.userId) || null }))
+            .filter(({ doctor, user }) => {
+                if (specFilter !== 'all' && doctor.specId !== specFilter) return false;
+                if (statusFilter === 'online' && !doctor.active) return false;
+                if (statusFilter === 'offline' && doctor.active) return false;
+                if (statusFilter === 'pending' && (!user || user.status !== 'pending')) return false;
+                if (query) {
+                    const hay = (doctor.name + ' ' + doctor.sip + ' ' + doctor.title + ' ' + (user ? user.email : '')).toLowerCase();
+                    if (hay.indexOf(query.toLowerCase()) === -1) return false;
+                }
+                return true;
+            })
+            .sort((a, b) => Number(b.doctor.active) - Number(a.doctor.active) || a.doctor.name.localeCompare(b.doctor.name));
+    }
+
+    function render() {
+        const data = MC.db.data;
+        const rows = doctorRows();
+        const pending = data.users.filter((u) => u.role === 'doctor' && u.status === 'pending');
+        const online = data.doctors.filter((d) => d.active).length;
+        const totalSessions = data.sessions.length;
+
+        ctx.content.innerHTML = `
+        <div class="fade-up" style="display:grid;gap:1rem">
+          <div style="display:flex;gap:.6rem;align-items:flex-start;justify-content:space-between;flex-wrap:wrap">
+            <div>
+              <h2 style="font-size:1.2rem;font-weight:800;letter-spacing:-.03em">Tenaga medis &amp; persona bot</h2>
+              <p class="hint" style="margin-top:.2rem">Kelola profil dokter, SIP, jadwal praktik, dan ketersediaan penerimaan sesi.</p>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="addDoctor()">${MC.icon('user-plus', 14)} Tambah Dokter</button>
+          </div>
+
+          ${pending.length ? `<div class="card-flat" style="padding:.85rem 1rem;background:#FFFBF2;border-color:#F6E3BD;display:flex;gap:.6rem;align-items:center;flex-wrap:wrap">
+            <span style="color:#A9640F">${MC.icon('shield-alert', 17)}</span>
+            <div style="flex:1;min-width:190px">
+              <div style="font-size:.78rem;font-weight:800;color:#8C5E11">${pending.length} dokter menunggu verifikasi</div>
+              <p style="font-size:.71rem;color:#99723A;margin-top:.1rem">Periksa nomor SIP lalu aktifkan agar dapat menerima pasien.</p>
+            </div>
+            <button class="btn btn-sm" style="background:#A9640F;color:#fff" onclick="setStatusFilter('pending')">Tinjau</button>
+          </div>` : ''}
+
+          <section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.7rem">
+            ${MC.admin.statCard('stethoscope', 'Total dokter', data.doctors.length, `${online} online`, 'teal')}
+            ${MC.admin.statCard('shield-check', 'Terverifikasi', data.doctors.filter((d) => d.sip && !/menunggu/i.test(d.sip)).length, 'SIP tercatat', 'green')}
+            ${MC.admin.statCard('inbox', 'Total sesi ditangani', totalSessions, 'semua dokter', 'blue')}
+            ${MC.admin.statCard('star', 'Rating rata-rata', (data.doctors.reduce((a, d) => a + (d.rating || 0), 0) / (data.doctors.length || 1)).toFixed(1), 'dari 5.0', 'amber')}
+          </section>
+
+          <div class="card card-pad" style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:center">
+            <select class="select" style="max-width:210px;font-size:.75rem" onchange="setSpecFilter(this.value)">
+              <option value="all">Semua spesialisasi</option>
+              ${data.specializations.map((s) => `<option value="${s.id}" ${specFilter === s.id ? 'selected' : ''}>${MC.escape(s.name)}</option>`).join('')}
+            </select>
+            <select class="select" style="max-width:170px;font-size:.75rem" onchange="setStatusFilter(this.value)">
+              ${[
+                  ['all', 'Semua status'],
+                  ['online', 'Menerima sesi'],
+                  ['offline', 'Tidak menerima'],
+                  ['pending', 'Menunggu verifikasi'],
+              ]
+                  .map(([v, l]) => `<option value="${v}" ${statusFilter === v ? 'selected' : ''}>${l}</option>`)
+                  .join('')}
+            </select>
+            ${MC.admin.searchInput('docSearch', 'Cari nama, SIP, atau email...', query)}
+          </div>
+
+          ${
+              rows.length
+                  ? `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:.8rem">${rows.map(card).join('')}</div>`
+                  : `<div class="card">${MC.emptyState('stethoscope', 'Tidak ada dokter cocok', 'Ubah filter spesialisasi atau kata kunci pencarian.')}</div>`
+          }
+        </div>`;
+
+        const inp = document.getElementById('docSearch');
+        inp.addEventListener('input', (e) => {
+            query = e.target.value;
+            render();
+            const i2 = document.getElementById('docSearch');
+            i2.focus();
+            i2.setSelectionRange(query.length, query.length);
+        });
+        MC.refreshIcons();
+    }
+
+    function card({ doctor, user }) {
+        const data = MC.db.data;
+        const spec = MC.db.specById(doctor.specId);
+        const sessions = MC.db.sessionsByDoctor(doctor.id);
+        const activeCount = sessions.filter((s) => s.status === 'IN_CHAT').length;
+        const pending = user && user.status === 'pending';
+
+        return `<div class="card" style="overflow:hidden;display:flex;flex-direction:column">
+          <div style="padding:.85rem 1rem;border-bottom:1px solid var(--mc-line);display:flex;gap:.6rem;align-items:flex-start;background:linear-gradient(160deg,#F7FCFA,#fff)">
+            ${MC.avatarHtml(doctor.name, 42)}
+            <div style="flex:1;min-width:0">
+              <div style="font-size:.83rem;font-weight:800;color:var(--mc-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${MC.escape(doctor.name)}</div>
+              <div style="font-size:.66rem;color:var(--mc-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${MC.escape(spec ? spec.name : doctor.title)}</div>
+              <div style="display:flex;gap:.3rem;margin-top:.35rem;flex-wrap:wrap">
+                <span class="badge ${doctor.active ? 'badge-green' : 'badge-gray'}"><span class="dot"></span>${doctor.active ? 'Menerima sesi' : 'Offline'}</span>
+                ${pending ? '<span class="badge badge-amber">Menunggu verifikasi</span>' : ''}
+              </div>
+            </div>
+            <span style="font-size:.68rem;font-weight:800;color:#A9640F;background:#FDF2E0;border-radius:9px;padding:.2rem .45rem;flex-shrink:0">★ ${doctor.rating ? doctor.rating.toFixed(1) : '—'}</span>
+          </div>
+
+          <div style="padding:.8rem 1rem;display:grid;gap:.42rem;flex:1">
+            ${[
+                ['No. SIP', doctor.sip || '—'],
+                ['Jadwal', doctor.schedule || '—'],
+                ['Pengalaman', (doctor.experience || 0) + ' tahun'],
+                ['Pasien ditangani', new Set(sessions.map((s) => s.patientId)).size + ' pasien'],
+            ]
+                .map(
+                    ([k, v]) => `<div style="display:flex;justify-content:space-between;gap:.5rem;font-size:.71rem;padding:.14rem 0">
+                  <span style="color:var(--mc-muted);font-weight:600">${k}</span>
+                  <span style="font-weight:750;color:var(--mc-ink);text-align:right;max-width:62%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${MC.escape(v)}</span>
+                </div>`
+                )
+                .join('')}
+            ${activeCount ? `<div style="font-size:.68rem;font-weight:750;color:var(--mc-primary);background:var(--mc-primary-light);border-radius:9px;padding:.35rem .55rem;margin-top:.2rem">${activeCount} sesi aktif sedang ditangani</div>` : ''}
+          </div>
+
+          <div style="padding:.65rem 1rem .85rem;display:flex;gap:.35rem;flex-wrap:wrap;border-top:1px solid #F2F6F5">
+            <button class="btn btn-outline btn-sm" onclick="editDoctor('${doctor.id}')">${MC.icon('pencil', 13)} Edit</button>
+            <button class="btn btn-soft btn-sm" onclick="toggleDoctor('${doctor.id}')">${MC.icon(doctor.active ? 'pause' : 'play', 13)} ${doctor.active ? 'Jeda' : 'Aktifkan'}</button>
+            <button class="btn btn-ghost btn-sm" onclick="openDoctorSessions('${doctor.id}')" style="margin-left:auto">${MC.icon('history', 13)} Sesi</button>
+          </div>
+        </div>`;
+    }
+
+    function editDoctor(id) {
+        const data = MC.db.data;
+        const d = data.doctors.find((x) => x.id === id);
+        if (!d) return;
+        const u = data.users.find((x) => x.id === d.userId);
+
+        const m = MC.modal({
+            size: 'wide',
+            eyebrow: 'Profil Tenaga Medis',
+            title: d.name,
+            subtitle: u ? u.email : 'akun tidak tertaut',
+            body: `
+              <div style="display:grid;gap:.7rem">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem" class="ed-grid">
+                  <div><label class="label">Nama lengkap</label><input id="d-name" class="input" value="${MC.escape(d.name)}"></div>
+                  <div><label class="label">No. SIP</label><input id="d-sip" class="input" value="${MC.escape(d.sip || '')}"></div>
+                  <div><label class="label">Spesialisasi</label><select id="d-spec" class="select">${data.specializations
+                      .map((s) => `<option value="${s.id}" ${s.id === d.specId ? 'selected' : ''}>${MC.escape(s.name)}</option>`)
+                      .join('')}</select></div>
+                  <div><label class="label">Jadwal praktik</label><input id="d-sched" class="input" value="${MC.escape(d.schedule || '')}" placeholder="Senin–Jumat, 09:00–14:00"></div>
+                  <div><label class="label">Pengalaman (tahun)</label><input id="d-exp" class="input" type="number" min="0" max="60" value="${d.experience || 0}"></div>
+                  <div><label class="label">Rating (0–5)</label><input id="d-rating" class="input" type="number" min="0" max="5" step="0.1" value="${d.rating || 0}"></div>
+                </div>
+                <div><label class="label">Tentang praktik</label><textarea id="d-about" class="textarea">${MC.escape(d.about || '')}</textarea></div>
+                <label style="display:flex;align-items:center;gap:.5rem;font-size:.77rem;font-weight:650;color:var(--mc-body);cursor:pointer">
+                  <input type="checkbox" id="d-active" class="checkbox" ${d.active ? 'checked' : ''}> Aktif menerima sesi konsultasi
+                </label>
+                ${
+                    u
+                        ? `<div><label class="label">Status akun</label><select id="d-status" class="select">
+                            ${['active', 'pending', 'inactive', 'suspended']
+                                .map((s) => `<option value="${s}" ${u.status === s ? 'selected' : ''}>${MC.badgeFor(s).replace(/<[^>]+>/g, '')}</option>`)
+                                .join('')}
+                          </select></div>`
+                        : ''
+                }
+                <p class="hint">Perubahan langsung tersimpan lokal dan memengaruhi penugasan sesi berikutnya.</p>
+              </div>`,
+            footer: `<button class="btn btn-outline" data-close>Batal</button><button class="btn btn-primary" id="d-save">${MC.icon('save', 14)} Simpan</button>`,
+        });
+
+        m.$('#d-save').addEventListener('click', () => {
+            const db = MC.db.data;
+            const doc = db.doctors.find((x) => x.id === id);
+            doc.name = m.$('#d-name').value.trim() || doc.name;
+            doc.sip = m.$('#d-sip').value.trim();
+            doc.specId = m.$('#d-spec').value;
+            doc.title = MC.db.specName(doc.specId);
+            doc.schedule = m.$('#d-sched').value.trim();
+            doc.experience = parseInt(m.$('#d-exp').value, 10) || 0;
+            doc.rating = Math.min(5, Math.max(0, parseFloat(m.$('#d-rating').value) || 0));
+            doc.about = m.$('#d-about').value.trim();
+            doc.active = m.$('#d-active').checked;
+
+            const du = db.users.find((x) => x.id === doc.userId);
+            if (du) {
+                du.fullName = doc.name;
+                if (m.$('#d-status')) du.status = m.$('#d-status').value;
+                if (du.status === 'active' && !doc.active && m.$('#d-active').checked) doc.active = true;
+            }
+            MC.store.write(db);
+            MC.db.log(admin.fullName, 'UPDATE_DOCTOR', `Profil ${doc.name} diperbarui.`, 'info');
+            m.close();
+            MC.toast('Profil dokter diperbarui.', 'success');
+            render();
+        });
+        MC.refreshIcons();
+        const st = document.createElement('style');
+        st.textContent = '@media(max-width:620px){.ed-grid{grid-template-columns:1fr!important}}';
+        document.head.appendChild(st);
+    }
+
+    function toggleDoctor(id) {
+        const data = MC.db.data;
+        const d = data.doctors.find((x) => x.id === id);
+        if (!d) return;
+        const next = !d.active;
+        MC.confirm({
+            title: next ? 'Aktifkan dokter?' : 'Jeda praktik dokter?',
+            message: next
+                ? `${d.name} akan menerima sesi konsultasi baru dari Bot Penengah.`
+                : `${d.name} tidak akan menerima sesi baru. Sesi aktif tetap dapat diselesaikan.`,
+            okText: next ? 'Aktifkan' : 'Jeda praktik',
+            danger: !next,
+        }).then((ok) => {
+            if (!ok) return;
+            const db = MC.db.data;
+            const doc = db.doctors.find((x) => x.id === id);
+            doc.active = next;
+            MC.store.write(db);
+            MC.db.log(admin.fullName, next ? 'ACTIVATE_DOCTOR' : 'DEACTIVATE_DOCTOR', `${doc.name} ${next ? 'diaktifkan' : 'dijeda'}.`, next ? 'success' : 'warn');
+            MC.toast(`${doc.name} ${next ? 'aktif menerima sesi' : 'dijeda'}.`, 'success');
+            render();
+        });
+    }
+
+    function openDoctorSessions(id) {
+        const d = MC.db.doctorById(id);
+        if (!d) return;
+        const sessions = MC.db.sessionsByDoctor(id);
+        MC.modal({
+            size: 'wide',
+            eyebrow: 'Riwayat Penanganan',
+            title: d.name,
+            subtitle: `${sessions.length} sesi dialihkan ke dokter ini`,
+            body: sessions.length
+                ? `<div style="display:grid;gap:.4rem">${sessions
+                      .map(
+                          (s) => `<div style="display:flex;gap:.55rem;align-items:center;border:1px solid var(--mc-line);border-radius:11px;padding:.55rem .7rem">
+                        ${MC.avatarHtml(s.patientName, 28)}
+                        <div style="flex:1;min-width:0">
+                          <div style="font-size:.74rem;font-weight:750;color:var(--mc-ink)">${MC.escape(s.patientName)}</div>
+                          <div style="font-size:.64rem;color:var(--mc-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${MC.escape(s.complaint)}</div>
+                        </div>
+                        ${MC.badgeFor(s.status)}
+                        <span style="font-size:.62rem;color:var(--mc-muted);flex-shrink:0">${MC.fmtDate(s.createdAt)}</span>
+                      </div>`
+                      )
+                      .join('')}</div>`
+                : `<p class="hint">Dokter ini belum pernah menerima sesi.</p>`,
+            footer: `<button class="btn btn-primary" data-close>Tutup</button>`,
+        });
+        MC.refreshIcons();
+    }
+
+    function addDoctor() {
+        const data = MC.db.data;
+        const m = MC.modal({
+            size: 'wide',
+            eyebrow: 'Tenaga Medis Baru',
+            title: 'Tambah dokter',
+            subtitle: 'Akun dibuat dengan status menunggu verifikasi.',
+            body: `
+              <div style="display:grid;gap:.7rem">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem" class="ed-grid">
+                  <div><label class="label">Nama lengkap (dengan gelar)</label><input id="a-name" class="input" placeholder="dr. Nama, Sp.X"></div>
+                  <div><label class="label">Email dokter</label><input id="a-email" class="input" type="email" placeholder="nama@medicare.id"></div>
+                  <div><label class="label">Spesialisasi</label><select id="a-spec" class="select">${data.specializations
+                      .map((s) => `<option value="${s.id}">${MC.escape(s.name)}</option>`)
+                      .join('')}</select></div>
+                  <div><label class="label">No. SIP</label><input id="a-sip" class="input" placeholder="SIP.440/xxx/2026"></div>
+                  <div><label class="label">Jadwal praktik</label><input id="a-sched" class="input" placeholder="Senin–Jumat, 09:00–14:00"></div>
+                  <div><label class="label">Pengalaman (tahun)</label><input id="a-exp" class="input" type="number" min="0" value="0"></div>
+                </div>
+                <div><label class="label">Tentang praktik</label><textarea id="a-about" class="textarea" placeholder="Fokus layanan dan pengalaman."></textarea></div>
+                <div><label class="label">Kata sandi awal</label><input id="a-pass" class="input" value="Dokter2026!"></div>
+                <label style="display:flex;align-items:center;gap:.5rem;font-size:.77rem;font-weight:650;color:var(--mc-body);cursor:pointer">
+                  <input type="checkbox" id="a-verify" class="checkbox"> Langsung verifikasi &amp; aktifkan (SIP sudah diperiksa)
+                </label>
+              </div>`,
+            footer: `<button class="btn btn-outline" data-close>Batal</button><button class="btn btn-primary" id="a-save">${MC.icon('user-plus', 14)} Buat Akun Dokter</button>`,
+        });
+
+        m.$('#a-save').addEventListener('click', () => {
+            const name = m.$('#a-name').value.trim();
+            const email = m.$('#a-email').value.trim().toLowerCase();
+            const pass = m.$('#a-pass').value;
+            if (name.length < 3) return MC.toast('Nama minimal 3 karakter.', 'error');
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return MC.toast('Format email tidak valid.', 'error');
+            if (MC.auth.emailExists(email)) return MC.toast('Email sudah terdaftar.', 'error');
+            if (pass.length < 8) return MC.toast('Kata sandi minimal 8 karakter.', 'error');
+
+            const db = MC.db.data;
+            const specId = m.$('#a-spec').value;
+            const verify = m.$('#a-verify').checked;
+            const user = {
+                id: MC.uid('usr'),
+                email,
+                passwordHash: MC.hash(pass),
+                role: 'doctor',
+                fullName: name,
+                phone: '',
+                status: verify ? 'active' : 'pending',
+                createdAt: new Date().toISOString(),
+            };
+            const doctor = {
+                id: MC.uid('doc'),
+                userId: user.id,
+                name,
+                title: MC.db.specName(specId),
+                specId,
+                sip: m.$('#a-sip').value.trim() || 'SIP-MENUNGGU-VERIFIKASI',
+                avatar: '',
+                experience: parseInt(m.$('#a-exp').value, 10) || 0,
+                rating: 0,
+                patients: 0,
+                about: m.$('#a-about').value.trim(),
+                active: verify,
+                schedule: m.$('#a-sched').value.trim() || 'Belum ditentukan',
+            };
+            user.doctorId = doctor.id;
+            db.doctors.push(doctor);
+            db.users.push(user);
+            MC.store.write(db);
+            MC.db.log(admin.fullName, 'CREATE_DOCTOR', `Akun dokter ${name} dibuat (${verify ? 'terverifikasi' : 'menunggu verifikasi'}).`, 'success');
+            m.close();
+            MC.toast('Akun dokter dibuat.', 'success');
+            render();
+        });
+        MC.refreshIcons();
+    }
+
+    function setSpecFilter(v) {
+        specFilter = v;
+        render();
+    }
+    function setStatusFilter(v) {
+        statusFilter = v;
+        render();
+    }
+
+    render();
+</script>
+</body>
+</html>

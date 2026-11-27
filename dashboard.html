@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Pasien — Medicare Consult</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/theme.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+<script src="assets/js/db.js"></script>
+<script src="assets/js/auth.js"></script>
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/consult-engine.js"></script>
+<script src="assets/js/shell.js"></script>
+<script>
+    const ctx = MC.mountShell({ role: 'patient', active: 'dashboard', title: 'Dashboard Pasien', eyebrow: 'Ruang Pasien' });
+    const user = ctx.user;
+    const comp = ctx.comp;
+    const sessions = MC.db.sessionsByPatient(user.id);
+    const rxs = MC.db.prescriptionsByPatient(user.id);
+    const activeSession = sessions.find((s) => s.status === 'IN_TRIAGE' || s.status === 'IN_CHAT');
+    const p = user.patient || {};
+    const bmi = MC.bmi(p.weight, p.height);
+
+    function statCard(icon, label, value, sub, tone) {
+        const tones = { teal: ['#E8F4F2', '#0D6E65'], green: ['#E7F5EF', '#0B6B4F'], amber: ['#FDF2E0', '#A9640F'], blue: ['#EAF1FE', '#1D4ED8'] };
+        const t = tones[tone || 'teal'];
+        return `<div class="card card-pad" style="display:flex;flex-direction:column;gap:.55rem">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <span style="width:36px;height:36px;border-radius:11px;background:${t[0]};color:${t[1]};display:inline-flex;align-items:center;justify-content:center">${MC.icon(icon, 18)}</span>
+            ${sub ? `<span style="font-size:.62rem;font-weight:750;color:var(--mc-muted);text-align:right">${sub}</span>` : ''}
+          </div>
+          <div>
+            <div style="font-size:1.5rem;font-weight:800;letter-spacing:-.03em;color:var(--mc-ink);line-height:1.1">${value}</div>
+            <div style="font-size:.7rem;color:var(--mc-muted);font-weight:600;margin-top:.15rem">${label}</div>
+          </div>
+        </div>`;
+    }
+
+    const lastSessions = sessions.slice(0, 4);
+    const lastRx = rxs[0];
+
+    ctx.content.innerHTML = `
+    <div class="fade-up" style="display:grid;gap:1rem">
+
+      <!-- HERO -->
+      <section class="card" style="overflow:hidden;position:relative;background:linear-gradient(120deg,#0D6E65 0%,#0A5A52 55%,#063D38 100%);border:0">
+        <div style="position:absolute;inset:0;background:radial-gradient(circle at 82% 10%,rgba(209,236,230,.28),transparent 58%)"></div>
+        <div style="position:relative;padding:1.35rem;display:flex;gap:1.1rem;flex-wrap:wrap;align-items:center;color:#fff">
+          <div style="flex:1;min-width:220px">
+            <div style="display:inline-flex;align-items:center;gap:.4rem;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:.22rem .6rem;margin-bottom:.65rem">
+              <span style="width:5px;height:5px;border-radius:999px;background:#8CF0C0"></span>
+              <span style="font-size:.6rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase">Portal Pasien</span>
+            </div>
+            <h2 style="font-size:1.4rem;font-weight:800;letter-spacing:-.03em;line-height:1.2">Selamat datang, ${MC.escape(user.fullName.split(' ')[0])}</h2>
+            <p style="font-size:.79rem;color:rgba(255,255,255,.82);margin-top:.35rem;line-height:1.55;max-width:460px">
+              ${activeSession ? 'Anda memiliki konsultasi yang sedang berjalan. Lanjutkan percakapan dengan dokter Anda.' : 'Asesmen awal, konsultasi dokter spesialis, hingga e-resep digital siap tebus — semuanya di satu tempat.'}
+            </p>
+            <div style="display:flex;gap:.5rem;margin-top:.9rem;flex-wrap:wrap">
+              ${
+                  activeSession
+                      ? `<a href="consult.html?session=${activeSession.id}" class="btn btn-lg" style="background:#fff;color:var(--mc-primary)">${MC.icon('message-circle', 16)} Lanjutkan Konsultasi</a>`
+                      : comp.complete
+                      ? `<a href="consult.html" class="btn btn-lg" style="background:#fff;color:var(--mc-primary)">${MC.icon('stethoscope', 16)} Mulai Konsultasi</a>`
+                      : `<a href="profile.html" class="btn btn-lg" style="background:#fff;color:var(--mc-primary)">${MC.icon('user-round-check', 16)} Lengkapi Rekam Medis</a>`
+              }
+              <a href="prescriptions.html" class="btn btn-lg" style="background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.26)">${MC.icon('pill', 16)} E-Resep Saya</a>
+            </div>
+          </div>
+          <div style="display:flex;gap:.6rem;flex-wrap:wrap">
+            <div style="background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:.7rem .85rem;min-width:104px;backdrop-filter:blur(8px)">
+              <div style="font-size:1.15rem;font-weight:800">${sessions.length}</div>
+              <div style="font-size:.62rem;color:rgba(255,255,255,.8);font-weight:600">Konsultasi</div>
+            </div>
+            <div style="background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:.7rem .85rem;min-width:104px;backdrop-filter:blur(8px)">
+              <div style="font-size:1.15rem;font-weight:800">${rxs.length}</div>
+              <div style="font-size:.62rem;color:rgba(255,255,255,.8);font-weight:600">E-Resep</div>
+            </div>
+            <div style="background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:.7rem .85rem;min-width:104px;backdrop-filter:blur(8px)">
+              <div style="font-size:1.15rem;font-weight:800">${comp.percent}%</div>
+              <div style="font-size:.62rem;color:rgba(255,255,255,.8);font-weight:600">Profil Medis</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- STATS -->
+      <section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.75rem">
+        ${statCard('activity', 'Konsultasi selesai', sessions.filter((s) => s.status === 'COMPLETED').length, 'total riwayat', 'green')}
+        ${statCard('message-circle', 'Sesi aktif', sessions.filter((s) => s.status === 'IN_TRIAGE' || s.status === 'IN_CHAT').length, activeSession ? 'perlu dilanjutkan' : 'tidak ada', 'blue')}
+        ${statCard('file-text', 'Resep terbit', rxs.length, lastRx ? 'terakhir ' + MC.relTime(lastRx.issuedAt) : 'belum ada', 'teal')}
+        ${statCard('heart-pulse', 'BMI', bmi ? bmi.value : '—', bmi ? bmi.label : 'lengkapi data', 'amber')}
+      </section>
+
+      <section style="display:grid;grid-template-columns:1.35fr 1fr;gap:.9rem" class="dash-grid">
+        <!-- RIWAYAT -->
+        <div class="card" style="overflow:hidden">
+          <div style="padding:1rem 1.15rem;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--mc-line)">
+            <div>
+              <div class="section-title">Aktivitas Konsultasi</div>
+              <p class="hint" style="margin-top:.15rem">Riwayat sesi terakhir Anda</p>
+            </div>
+            <a href="records.html" class="btn btn-ghost btn-sm">Semua ${MC.icon('arrow-right', 13)}</a>
+          </div>
+          <div>
+            ${
+                lastSessions.length
+                    ? lastSessions
+                          .map((s) => {
+                              const doc = MC.db.doctorById(s.doctorId);
+                              const spec = doc ? MC.db.specById(doc.specId) : null;
+                              return `<a href="consult.html?session=${s.id}" style="display:flex;gap:.7rem;padding:.8rem 1.15rem;border-bottom:1px solid #F2F6F5;text-decoration:none;align-items:center;transition:background .12s" onmouseover="this.style.background='#FAFCFB'" onmouseout="this.style.background='transparent'">
+                      <span style="width:36px;height:36px;border-radius:11px;background:${s.redFlag ? '#FDECEC' : 'var(--mc-primary-light)'};color:${s.redFlag ? '#B92C2C' : 'var(--mc-primary)'};display:inline-flex;align-items:center;justify-content:center;flex-shrink:0">${MC.icon(s.redFlag ? 'siren' : 'stethoscope', 17)}</span>
+                      <span style="flex:1;min-width:0">
+                        <span style="display:block;font-size:.79rem;font-weight:800;color:var(--mc-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${MC.escape(s.doctorName)}</span>
+                        <span style="display:block;font-size:.68rem;color:var(--mc-muted);margin-top:.1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${MC.escape(s.complaint)}</span>
+                      </span>
+                      <span style="text-align:right;flex-shrink:0">
+                        ${MC.badgeFor(s.status)}
+                        <span style="display:block;font-size:.62rem;color:var(--mc-muted);margin-top:.25rem">${MC.fmtDate(s.createdAt)}</span>
+                      </span>
+                    </a>`;
+                          })
+                          .join('')
+                    : MC.emptyState('stethoscope', 'Belum ada konsultasi', 'Mulai konsultasi pertama Anda untuk melihat riwayat di sini.', `<a href="consult.html" class="btn btn-primary btn-sm">Mulai Konsultasi</a>`)
+            }
+          </div>
+        </div>
+
+        <!-- PROFIL RINGKAS -->
+        <div style="display:grid;gap:.9rem;align-content:start">
+          <div class="card card-pad">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.8rem">
+              <div class="section-title">Ringkasan Kesehatan</div>
+              <a href="profile.html" class="btn btn-ghost btn-sm">${MC.icon('pencil', 13)} Edit</a>
+            </div>
+            <div style="display:flex;align-items:center;gap:.65rem;margin-bottom:.7rem">
+              ${MC.avatarHtml(user.fullName, 42)}
+              <div style="min-width:0">
+                <div style="font-size:.82rem;font-weight:800;color:var(--mc-ink)">${MC.escape(user.fullName)}</div>
+                <div style="font-size:.68rem;color:var(--mc-muted)">${MC.escape(user.email)}</div>
+              </div>
+            </div>
+            <div class="progress" style="margin-bottom:.35rem"><span style="width:${comp.percent}%"></span></div>
+            <div style="display:flex;justify-content:space-between;font-size:.64rem;color:var(--mc-muted);margin-bottom:.85rem">
+              <span>Kelengkapan rekam medis</span><span style="font-weight:800;color:var(--mc-ink)">${comp.percent}%</span>
+            </div>
+            <div style="display:grid;gap:.45rem">
+              ${[
+                  ['Golongan darah', p.bloodType && p.bloodType !== 'UNKNOWN' ? p.bloodType : '—'],
+                  ['Usia', MC.age(p.dob) !== null ? MC.age(p.dob) + ' tahun' : '—'],
+                  ['Berat / Tinggi', p.weight && p.height ? p.weight + ' kg / ' + p.height + ' cm' : '—'],
+                  ['Alergi obat', p.allergies || '—'],
+              ]
+                  .map(
+                      ([k, v]) => `<div style="display:flex;justify-content:space-between;gap:.6rem;font-size:.72rem;padding:.34rem 0;border-bottom:1px dashed #EFF4F3">
+                    <span style="color:var(--mc-muted);font-weight:600">${k}</span>
+                    <span style="font-weight:750;color:var(--mc-ink);text-align:right;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${MC.escape(v)}</span>
+                  </div>`
+                  )
+                  .join('')}
+            </div>
+          </div>
+
+          <div class="card card-pad" style="background:linear-gradient(160deg,#F4FBF9,#fff)">
+            <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.5rem">
+              ${MC.icon('pill', 16)}<span class="section-title">E-Resep Terbaru</span>
+            </div>
+            ${
+                lastRx
+                    ? `<div style="font-size:.72rem;color:var(--mc-muted);margin-bottom:.3rem">${MC.escape(lastRx.rxNumber)} • ${MC.fmtDate(lastRx.issuedAt)}</div>
+                 <div style="font-size:.82rem;font-weight:800;color:var(--mc-ink);margin-bottom:.15rem">${MC.escape(lastRx.diagnosis)}</div>
+                 <div style="font-size:.68rem;color:var(--mc-muted);margin-bottom:.6rem">${lastRx.items.length} obat • ${MC.escape(lastRx.doctorName)}</div>
+                 <div style="display:flex;gap:.4rem;flex-wrap:wrap">
+                   <a href="prescriptions.html?rx=${lastRx.id}" class="btn btn-primary btn-sm">${MC.icon('file-text', 13)} Lihat Resep</a>
+                   ${MC.badgeFor(lastRx.status)}
+                 </div>`
+                    : `<p class="hint">Belum ada resep. E-resep terbit otomatis setelah konsultasi selesai.</p>`
+            }
+          </div>
+
+          <div class="card card-pad">
+            <div class="section-title" style="margin-bottom:.5rem">Layanan Cepat</div>
+            <div style="display:grid;gap:.4rem">
+              <a href="consult.html" class="btn btn-outline btn-sm" style="justify-content:flex-start">${MC.icon('stethoscope', 14)} Konsultasi baru</a>
+              <a href="records.html" class="btn btn-outline btn-sm" style="justify-content:flex-start">${MC.icon('history', 14)} Riwayat konsultasi</a>
+              <a href="profile.html" class="btn btn-outline btn-sm" style="justify-content:flex-start">${MC.icon('user-round', 14)} Perbarui rekam medis</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- DISCLAIMER -->
+      <section class="card-flat" style="padding:.9rem 1rem;display:flex;gap:.65rem;align-items:flex-start;background:#FFFDF8;border-color:#F6E3BD">
+        <span style="color:#A9640F;flex-shrink:0">${MC.icon('shield-alert', 17)}</span>
+        <p style="font-size:.7rem;color:#8C6A31;line-height:1.55">${MC.escape(MC.db.data.settings.disclaimer)} Jika Anda mengalami nyeri dada menjalar, sesak berat, atau penurunan kesadaran, segera hubungi <b>119</b> atau menuju IGD terdekat.</p>
+      </section>
+    </div>`;
+
+    const style = document.createElement('style');
+    style.textContent = '@media(max-width:900px){.dash-grid{grid-template-columns:1fr!important}}';
+    document.head.appendChild(style);
+    MC.refreshIcons();
+</script>
+</body>
+</html>

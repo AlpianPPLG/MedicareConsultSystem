@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Resep Saya — Medicare Consult</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/theme.css">
+    <link rel="stylesheet" href="assets/css/rx.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+<script src="assets/js/db.js"></script>
+<script src="assets/js/auth.js"></script>
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/rx.js"></script>
+<script src="assets/js/shell.js"></script>
+<script>
+    const ctx = MC.mountShell({ role: 'patient', active: 'prescriptions', title: 'E-Resep Saya', eyebrow: 'Ruang Pasien' });
+    const user = ctx.user;
+    let filter = 'all';
+
+    function render() {
+        const rxs = MC.db.prescriptionsByPatient(user.id);
+        const list = filter === 'all' ? rxs : rxs.filter((r) => r.status === filter);
+        const active = rxs.filter((r) => new Date(r.expiryDate) > new Date() && r.status !== 'REDEEMED').length;
+
+        ctx.content.innerHTML = `
+        <div class="fade-up" style="display:grid;gap:1rem">
+          <div style="display:flex;gap:.6rem;flex-wrap:wrap;justify-content:space-between;align-items:flex-start">
+            <div>
+              <h2 style="font-size:1.2rem;font-weight:800;letter-spacing:-.03em">Arsip resep digital</h2>
+              <p class="hint" style="margin-top:.2rem">Resep ber-QR dapat dicetak dan ditebus di apotek berizin.</p>
+            </div>
+            <div style="display:flex;gap:.4rem;flex-wrap:wrap">
+              <span class="badge badge-green">${active} masih berlaku</span>
+              <span class="badge badge-gray">${rxs.length} total</span>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:.3rem;background:#F1F6F5;border-radius:999px;padding:.25rem;width:fit-content;max-width:100%;overflow-x:auto" class="scroll-thin">
+            ${[
+                ['all', 'Semua'],
+                ['ISSUED', 'Belum Ditebus'],
+                ['REDEEMED', 'Sudah Ditebus'],
+            ]
+                .map(([k, label]) => `<button class="tab-btn ${filter === k ? 'active' : ''}" onclick="setFilter('${k}')">${label}</button>`)
+                .join('')}
+          </div>
+
+          ${
+              list.length
+                  ? `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:.8rem">${list.map(rxCard).join('')}</div>`
+                  : `<div class="card">${MC.emptyState('pill', 'Belum ada resep', 'E-resep akan muncul di sini setelah konsultasi dengan dokter selesai.', `<a href="consult.html" class="btn btn-primary btn-sm">Mulai Konsultasi</a>`)}</div>`
+          }
+        </div>`;
+        MC.refreshIcons();
+    }
+
+    function rxCard(rx) {
+        const expired = new Date(rx.expiryDate) < new Date();
+        const days = Math.ceil((new Date(rx.expiryDate) - Date.now()) / 864e5);
+        return `<div class="card" style="overflow:hidden;display:flex;flex-direction:column">
+          <div style="padding:.9rem 1rem;border-bottom:1px solid var(--mc-line);display:flex;align-items:center;gap:.55rem;background:linear-gradient(160deg,#F6FCFA,#fff)">
+            <span style="width:34px;height:34px;border-radius:10px;background:var(--mc-primary);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:.72rem">Rx</span>
+            <div style="flex:1;min-width:0">
+              <div style="font-size:.76rem;font-weight:800;color:var(--mc-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${MC.escape(rx.rxNumber)}</div>
+              <div style="font-size:.63rem;color:var(--mc-muted)">${MC.fmtDate(rx.issuedAt)}</div>
+            </div>
+            ${MC.badgeFor(expired && rx.status === 'ISSUED' ? 'EXPIRED' : rx.status)}
+          </div>
+          <div style="padding:.9rem 1rem;flex:1;display:flex;flex-direction:column;gap:.5rem">
+            <div>
+              <div style="font-size:.62rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mc-muted)">Diagnosis</div>
+              <div style="font-size:.82rem;font-weight:800;color:var(--mc-ink);margin-top:.1rem">${MC.escape(rx.diagnosis)}</div>
+              ${rx.icd10 ? `<div style="font-size:.65rem;color:var(--mc-muted)">ICD-10: ${MC.escape(rx.icd10)}</div>` : ''}
+            </div>
+            <div style="display:grid;gap:.28rem">
+              ${rx.items
+                  .map(
+                      (it) => `<div style="display:flex;gap:.4rem;align-items:flex-start;font-size:.7rem;color:var(--mc-body)">
+                    <span style="color:var(--mc-primary);flex-shrink:0;margin-top:.1rem">${MC.icon('pill', 11)}</span>
+                    <span style="line-height:1.45"><b style="color:var(--mc-ink)">${MC.escape(it.name)}</b> — ${MC.escape(it.dosage)}</span>
+                  </div>`
+                  )
+                  .join('')}
+            </div>
+            <div style="margin-top:auto;display:flex;gap:.4rem;align-items:center;flex-wrap:wrap;padding-top:.4rem">
+              <button class="btn btn-primary btn-sm" onclick="viewRx('${rx.id}')">${MC.icon('file-text', 13)} Buka Resep</button>
+              <button class="btn btn-outline btn-sm" onclick="printRx('${rx.id}')">${MC.icon('printer', 13)} Cetak</button>
+              <span style="font-size:.63rem;color:${expired ? '#B92C2C' : days <= 2 ? '#A9640F' : 'var(--mc-muted)'};margin-left:auto;font-weight:700">
+                ${expired ? 'Kedaluwarsa' : 'Berlaku ' + days + ' hari lagi'}
+              </span>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function setFilter(f) {
+        filter = f;
+        render();
+    }
+
+    function viewRx(id) {
+        const rx = MC.db.data.prescriptions.find((r) => r.id === id);
+        if (rx) MC.rx.show(rx, { actor: user.fullName });
+    }
+
+    function printRx(id) {
+        const rx = MC.db.data.prescriptions.find((r) => r.id === id);
+        if (!rx) return;
+        MC.rx.show(rx, { actor: user.fullName });
+        setTimeout(() => {
+            document.body.classList.add('printing-rx');
+            window.print();
+            setTimeout(() => document.body.classList.remove('printing-rx'), 400);
+        }, 250);
+    }
+
+    render();
+
+    const pre = new URLSearchParams(location.search).get('rx');
+    if (pre) setTimeout(() => viewRx(pre), 200);
+</script>
+</body>
+</html>

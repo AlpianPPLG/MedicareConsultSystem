@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pengaturan Sistem — Admin Medicare Consult</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/theme.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+<script src="assets/js/db.js"></script>
+<script src="assets/js/auth.js"></script>
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/admin.js"></script>
+<script src="assets/js/shell.js"></script>
+<script>
+    const ctx = MC.mountShell({ role: 'admin', active: 'admin-settings', title: 'Pengaturan Sistem', eyebrow: 'Administrator' });
+    const admin = ctx.user;
+
+    function storageSize() {
+        try {
+            const raw = localStorage.getItem('medicare_consult_db_v1') || '';
+            const kb = (new Blob([raw]).size / 1024).toFixed(1);
+            return { kb, entries: Object.keys(MC.db.data) };
+        } catch (e) {
+            return { kb: '—', entries: [] };
+        }
+    }
+
+    function render() {
+        const data = MC.db.data;
+        const s = data.settings;
+        const size = storageSize();
+        const counts = {
+            users: data.users.length,
+            doctors: data.doctors.length,
+            sessions: data.sessions.length,
+            prescriptions: data.prescriptions.length,
+            medicines: data.medicines.length,
+            symptoms: data.symptoms.length,
+            logs: data.auditLogs.length,
+        };
+
+        ctx.content.innerHTML = `
+        <div class="fade-up" style="display:grid;gap:1rem;max-width:980px">
+          <div>
+            <h2 style="font-size:1.2rem;font-weight:800;letter-spacing:-.03em">Konfigurasi platform</h2>
+            <p class="hint" style="margin-top:.2rem">Identitas layanan, kebijakan resep, dan pemeliharaan data demo.</p>
+          </div>
+
+          <form id="settingsForm" onsubmit="saveSettings(event)" class="card card-pad" style="display:grid;gap:.8rem">
+            <div style="display:flex;align-items:center;gap:.5rem">
+              <span style="width:32px;height:32px;border-radius:10px;background:var(--mc-primary-light);color:var(--mc-primary);display:inline-flex;align-items:center;justify-content:center">${MC.icon('settings', 16)}</span>
+              <div><div class="section-title">Identitas Layanan</div><p class="hint">Tampil pada dokumen e-resep dan halaman portal.</p></div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:.7rem" class="set-grid">
+              <div><label class="label" for="st-name">Nama aplikasi</label><input id="st-name" class="input" value="${MC.escape(s.appName)}"></div>
+              <div><label class="label" for="st-hotline">Hotline layanan</label><input id="st-hotline" class="input" value="${MC.escape(s.hotline)}"></div>
+              <div><label class="label" for="st-emergency">Nomor darurat</label><input id="st-emergency" class="input" value="${MC.escape(s.emergency)}"></div>
+              <div><label class="label" for="st-validity">Masa berlaku resep (hari)</label><input id="st-validity" class="input" type="number" min="1" max="90" value="${s.rxValidityDays}"></div>
+            </div>
+            <div>
+              <label class="label" for="st-disclaimer">Disclaimer medis</label>
+              <textarea id="st-disclaimer" class="textarea" style="min-height:90px">${MC.escape(s.disclaimer)}</textarea>
+              <p class="hint" style="margin-top:.3rem">Ditampilkan pada dasbor pasien dan kaki dokumen e-resep.</p>
+            </div>
+            <div style="display:flex;justify-content:flex-end">
+              <button class="btn btn-primary">${MC.icon('save', 14)} Simpan Pengaturan</button>
+            </div>
+          </form>
+
+          <div class="card card-pad">
+            <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.7rem">
+              <span style="width:32px;height:32px;border-radius:10px;background:#EAF1FE;color:#1D4ED8;display:inline-flex;align-items:center;justify-content:center">${MC.icon('database', 16)}</span>
+              <div><div class="section-title">Penyimpanan Lokal</div><p class="hint">Seluruh data demo hidup di localStorage perangkat ini.</p></div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:.5rem;margin-bottom:.8rem">
+              ${Object.keys(counts)
+                  .map(
+                      (k) => `<div style="border:1px solid var(--mc-line);border-radius:11px;padding:.5rem .65rem;background:#FBFDFC">
+                    <div style="font-size:1.02rem;font-weight:800;color:var(--mc-ink)">${counts[k]}</div>
+                    <div style="font-size:.6rem;color:var(--mc-muted);text-transform:capitalize">${k}</div>
+                  </div>`
+                  )
+                  .join('')}
+            </div>
+            <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;border-top:1px solid var(--mc-line);padding-top:.7rem">
+              <span class="badge badge-gray">${size.kb} KB terpakai</span>
+              <span class="badge badge-teal">versi DB ${data.version}</span>
+              <span class="badge badge-gray">dibuat ${MC.fmtDate(data.seededAt)}</span>
+              <div style="margin-left:auto;display:flex;gap:.4rem;flex-wrap:wrap">
+                <button class="btn btn-outline btn-sm" onclick="exportData()">${MC.icon('download', 14)} Ekspor Semua Data</button>
+                <button class="btn btn-danger btn-sm" onclick="MC.resetDemo()">${MC.icon('rotate-ccw', 14)} Reset Demo</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card card-pad" style="border-color:#F6E3BD;background:#FFFDF9">
+            <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.6rem">
+              <span style="width:32px;height:32px;border-radius:10px;background:#FDF2E0;color:#A9640F;display:inline-flex;align-items:center;justify-content:center">${MC.icon('shield-alert', 16)}</span>
+              <div><div class="section-title">Catatan Keamanan Demo</div><p class="hint">Baca sebelum menilai kesiapan produksi.</p></div>
+            </div>
+            <ul style="margin:0;padding-left:1.1rem;display:grid;gap:.42rem;font-size:.74rem;color:#8C6A31;line-height:1.55">
+              <li>Kata sandi di-hash dengan fungsi non-kriptografis hanya untuk demonstrasi, bukan untuk produksi.</li>
+              <li>Data tersimpan tanpa enkripsi di browser; jangan gunakan data pasien nyata.</li>
+              <li>Mesin triage &amp; balasan dokter bersifat rule-based lokal, tidak terhubung ke LLM atau tenaga medis sungguhan.</li>
+              <li>E-resep ber-QR bersifat visual; verifikasi apotek pada sistem nyata memerlukan backend dan tanda tangan digital.</li>
+              <li>Untuk produksi: pindahkan ke server dengan autentikasi JWT, enkripsi at-rest, audit server-side, dan kepatuhan UU PDP.</li>
+            </ul>
+          </div>
+
+          <div class="card card-pad">
+            <div class="section-title" style="margin-bottom:.6rem">Akun Administrator</div>
+            <div style="display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin-bottom:.7rem">
+              ${MC.avatarHtml(admin.fullName, 40)}
+              <div style="flex:1;min-width:170px">
+                <div style="font-size:.83rem;font-weight:800;color:var(--mc-ink)">${MC.escape(admin.fullName)}</div>
+                <div style="font-size:.68rem;color:var(--mc-muted)">${MC.escape(admin.email)}</div>
+              </div>
+              ${MC.badgeFor(admin.status)}
+            </div>
+            <form onsubmit="changePassword(event)" style="display:grid;grid-template-columns:1fr 1fr auto;gap:.6rem;align-items:end" class="pw-grid">
+              <div><label class="label" for="pw-old">Sandi saat ini</label><input id="pw-old" class="input" type="password" autocomplete="current-password" required></div>
+              <div><label class="label" for="pw-new">Sandi baru</label><input id="pw-new" class="input" type="password" autocomplete="new-password" placeholder="Min. 8 karakter" required></div>
+              <button class="btn btn-outline">${MC.icon('key-round', 14)} Ubah</button>
+            </form>
+          </div>
+        </div>`;
+
+        const st = document.createElement('style');
+        st.textContent = '@media(max-width:700px){.set-grid,.pw-grid{grid-template-columns:1fr!important}}';
+        document.head.appendChild(st);
+        MC.refreshIcons();
+    }
+
+    function saveSettings(e) {
+        e.preventDefault();
+        const db = MC.db.data;
+        db.settings.appName = document.getElementById('st-name').value.trim() || db.settings.appName;
+        db.settings.hotline = document.getElementById('st-hotline').value.trim();
+        db.settings.emergency = document.getElementById('st-emergency').value.trim();
+        db.settings.rxValidityDays = Math.max(1, parseInt(document.getElementById('st-validity').value, 10) || 7);
+        db.settings.disclaimer = document.getElementById('st-disclaimer').value.trim();
+        MC.store.write(db);
+        MC.db.log(admin.fullName, 'UPDATE_SETTINGS', 'Pengaturan sistem diperbarui.', 'info');
+        MC.toast('Pengaturan tersimpan.', 'success');
+        render();
+    }
+
+    function exportData() {
+        const payload = JSON.stringify(MC.db.data, null, 2);
+        const blob = new Blob([payload], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'medicare-consult-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+        a.click();
+        URL.revokeObjectURL(url);
+        MC.toast('Backup data diekspor.', 'success');
+    }
+
+    function changePassword(e) {
+        e.preventDefault();
+        const res = MC.auth.updatePassword(admin.id, document.getElementById('pw-old').value, document.getElementById('pw-new').value);
+        if (!res.ok) return MC.toast(res.message, 'error');
+        MC.db.log(admin.fullName, 'UPDATE_PASSWORD', 'Kata sandi administrator diubah.', 'warn');
+        MC.toast('Kata sandi diperbarui.', 'success');
+        document.getElementById('pw-old').value = '';
+        document.getElementById('pw-new').value = '';
+    }
+
+    render();
+</script>
+</body>
+</html>

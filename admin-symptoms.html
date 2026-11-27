@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gejala & Spesialisasi — Admin Medicare Consult</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/theme.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+<script src="assets/js/db.js"></script>
+<script src="assets/js/auth.js"></script>
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/admin.js"></script>
+<script src="assets/js/shell.js"></script>
+<script>
+    const ctx = MC.mountShell({ role: 'admin', active: 'admin-symptoms', title: 'Gejala & Spesialisasi', eyebrow: 'Administrator' });
+    const admin = ctx.user;
+    let tab = new URLSearchParams(location.search).get('tab') || 'symptoms';
+    let query = '';
+
+    function render() {
+        if (tab === 'specs') return renderSpecs();
+        renderSymptoms();
+    }
+
+    /* ============================================================== symptoms */
+    function renderSymptoms() {
+        const data = MC.db.data;
+        const list = data.symptoms.filter((s) => {
+            if (!query) return true;
+            const cat = data.symptomCategories.find((c) => c.id === s.categoryId);
+            const hay = (s.name + ' ' + (s.keywords || []).join(' ') + ' ' + (cat ? cat.name : '')).toLowerCase();
+            return hay.indexOf(query.toLowerCase()) !== -1;
+        });
+
+        ctx.content.innerHTML = `
+        <div class="fade-up" style="display:grid;gap:1rem">
+          <div style="display:flex;gap:.6rem;justify-content:space-between;align-items:flex-start;flex-wrap:wrap">
+            <div>
+              <h2 style="font-size:1.2rem;font-weight:800;letter-spacing:-.03em">Pemetaan gejala → spesialisasi</h2>
+              <p class="hint" style="margin-top:.2rem">Menentukan arah rujukan Bot Penengah. Setiap gejala memetakan ke satu dokter spesialis.</p>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="addSymptom()">${MC.icon('plus', 14)} Tambah Gejala</button>
+          </div>
+
+          <div style="display:flex;gap:.3rem;background:#F1F6F5;border-radius:999px;padding:.25rem;width:fit-content">
+            <button class="tab-btn ${tab === 'symptoms' ? 'active' : ''}" onclick="setTab('symptoms')">Gejala <span style="opacity:.6">${data.symptoms.length}</span></button>
+            <button class="tab-btn ${tab === 'specs' ? 'active' : ''}" onclick="setTab('specs')">Spesialisasi <span style="opacity:.6">${data.specializations.length}</span></button>
+          </div>
+
+          <section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.7rem">
+            ${MC.admin.statCard('activity', 'Total gejala', data.symptoms.length, `${data.symptomCategories.length} kategori`, 'teal')}
+            ${MC.admin.statCard('shield-alert', 'Bertanda bahaya', data.symptoms.filter((s) => s.redFlag).length, 'red flag', 'red')}
+            ${MC.admin.statCard('stethoscope', 'Spesialisasi', data.specializations.length, 'tujuan rujukan', 'green')}
+            ${MC.admin.statCard('siren', 'Deteksi darurat', 'Aktif', 'rule engine lokal', 'amber')}
+          </section>
+
+          <div class="card card-pad" style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:center">
+            ${MC.admin.searchInput('symSearch', 'Cari gejala atau kata kunci...', query)}
+            <a href="admin-doctors.html" class="btn btn-outline btn-sm">${MC.icon('user-round-check', 14)} Lihat dokter</a>
+          </div>
+
+          <div class="card" style="overflow:hidden">
+            <div class="table-wrap">
+              <table class="table">
+                <thead><tr><th>Gejala</th><th>Kategori</th><th>Kata kunci</th><th>Rujukan</th><th>Red flag</th><th style="text-align:right">Aksi</th></tr></thead>
+                <tbody>
+                  ${
+                      list.length
+                          ? list
+                                .map((s) => {
+                                    const cat = data.symptomCategories.find((c) => c.id === s.categoryId);
+                                    const spec = MC.db.specById(s.targetSpec);
+                                    return `<tr>
+                              <td><div class="cell-main" style="font-size:.79rem">${MC.escape(s.name)}</div><div style="font-size:.62rem;color:var(--mc-muted)">${MC.escape(s.id)}</div></td>
+                              <td><span class="badge badge-gray">${MC.escape(cat ? cat.name : '—')}</span></td>
+                              <td style="max-width:260px"><div style="display:flex;gap:.2rem;flex-wrap:wrap">${(s.keywords || [])
+                                  .slice(0, 4)
+                                  .map((k) => `<span style="font-size:.6rem;background:#F1F6F5;color:#51615D;border-radius:6px;padding:.1rem .35rem">${MC.escape(k)}</span>`)
+                                  .join('')}${(s.keywords || []).length > 4 ? `<span style="font-size:.6rem;color:var(--mc-muted)">+${s.keywords.length - 4}</span>` : ''}</div></td>
+                              <td><span class="badge badge-teal">${MC.escape(spec ? spec.short : '—')}</span></td>
+                              <td>${s.redFlag ? '<span class="badge badge-red">Ya</span>' : '<span class="badge badge-gray">Tidak</span>'}</td>
+                              <td style="text-align:right">
+                                <div style="display:inline-flex;gap:.2rem">
+                                  <button class="btn btn-ghost btn-sm" onclick="editSymptom('${s.id}')" title="Edit">${MC.icon('pencil', 14)}</button>
+                                  <button class="btn btn-ghost btn-sm" onclick="deleteSymptom('${s.id}')" title="Hapus">${MC.icon('trash-2', 14)}</button>
+                                </div>
+                              </td>
+                            </tr>`;
+                                })
+                                .join('')
+                          : `<tr><td colspan="6">${MC.emptyState('activity', 'Gejala tidak ditemukan', 'Ubah kata kunci atau tambahkan gejala baru.')}</td></tr>`
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>`;
+
+        const inp = document.getElementById('symSearch');
+        inp.addEventListener('input', (e) => {
+            query = e.target.value;
+            render();
+            const i2 = document.getElementById('symSearch');
+            i2.focus();
+            i2.setSelectionRange(query.length, query.length);
+        });
+        MC.refreshIcons();
+    }
+
+    /* ============================================================== specs */
+    function renderSpecs() {
+        const data = MC.db.data;
+        ctx.content.innerHTML = `
+        <div class="fade-up" style="display:grid;gap:1rem">
+          <div style="display:flex;gap:.6rem;justify-content:space-between;align-items:flex-start;flex-wrap:wrap">
+            <div>
+              <h2 style="font-size:1.2rem;font-weight:800;letter-spacing:-.03em">Spesialisasi &amp; kode rujukan</h2>
+              <p class="hint" style="margin-top:.2rem">Daftar tujuan rujukan yang tersedia pada alur konsultasi.</p>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="addSpec()">${MC.icon('plus', 14)} Tambah Spesialisasi</button>
+          </div>
+
+          <div style="display:flex;gap:.3rem;background:#F1F6F5;border-radius:999px;padding:.25rem;width:fit-content">
+            <button class="tab-btn ${tab === 'symptoms' ? 'active' : ''}" onclick="setTab('symptoms')">Gejala <span style="opacity:.6">${data.symptoms.length}</span></button>
+            <button class="tab-btn ${tab === 'specs' ? 'active' : ''}" onclick="setTab('specs')">Spesialisasi <span style="opacity:.6">${data.specializations.length}</span></button>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:.8rem">
+            ${data.specializations
+                .map((s) => {
+                    const docs = data.doctors.filter((d) => d.specId === s.id);
+                    const syms = data.symptoms.filter((x) => x.targetSpec === s.id);
+                    return `<div class="card card-pad" style="display:flex;flex-direction:column;gap:.6rem">
+                      <div style="display:flex;align-items:center;gap:.5rem">
+                        <span style="width:36px;height:36px;border-radius:11px;background:var(--mc-primary-light);color:var(--mc-primary);display:inline-flex;align-items:center;justify-content:center">${MC.icon('stethoscope', 17)}</span>
+                        <div style="flex:1;min-width:0">
+                          <div style="font-size:.83rem;font-weight:800;color:var(--mc-ink)">${MC.escape(s.name)}</div>
+                          <div style="font-size:.63rem;color:var(--mc-muted)">${MC.escape(s.code)}</div>
+                        </div>
+                        <span class="badge badge-teal">${MC.escape(s.short)}</span>
+                      </div>
+                      <p style="font-size:.72rem;color:var(--mc-body);line-height:1.5">${MC.escape(s.desc || '')}</p>
+                      <div style="display:flex;gap:.35rem;flex-wrap:wrap;margin-top:auto">
+                        <span class="badge badge-gray">${docs.length} dokter</span>
+                        <span class="badge badge-gray">${syms.length} gejala</span>
+                        <button class="btn btn-ghost btn-sm" style="margin-left:auto" onclick="editSpec('${s.id}')">${MC.icon('pencil', 13)} Edit</button>
+                      </div>
+                    </div>`;
+                })
+                .join('')}
+          </div>
+        </div>`;
+        MC.refreshIcons();
+    }
+
+    /* ============================================================== actions */
+    function addSymptom() {
+        const data = MC.db.data;
+        const m = MC.modal({
+            eyebrow: 'Master Data',
+            title: 'Tambah gejala',
+            body: `
+              <div style="display:grid;gap:.7rem">
+                <div><label class="label">Nama gejala</label><input id="s-name" class="input" placeholder="Contoh: Nyeri Dada Saat Aktivitas"></div>
+                <div><label class="label">Kategori</label><select id="s-cat" class="select">${data.symptomCategories
+                    .map((c) => `<option value="${c.id}">${MC.escape(c.name)}</option>`)
+                    .join('')}</select></div>
+                <div><label class="label">Rujukan spesialisasi</label><select id="s-spec" class="select">${data.specializations
+                    .map((s) => `<option value="${s.id}">${MC.escape(s.name)}</option>`)
+                    .join('')}</select></div>
+                <div><label class="label">Kata kunci (pisahkan dengan koma)</label><input id="s-kw" class="input" placeholder="nyeri dada, dada sesak, angina"></div>
+                <label style="display:flex;align-items:center;gap:.5rem;font-size:.77rem;font-weight:650;color:var(--mc-body);cursor:pointer">
+                  <input type="checkbox" id="s-red" class="checkbox"> Tandai sebagai gejala tanda bahaya (red flag)
+                </label>
+              </div>`,
+            footer: `<button class="btn btn-outline" data-close>Batal</button><button class="btn btn-primary" id="s-save">${MC.icon('save', 14)} Simpan</button>`,
+        });
+        m.$('#s-save').addEventListener('click', () => {
+            const name = m.$('#s-name').value.trim();
+            if (name.length < 3) return MC.toast('Nama gejala minimal 3 karakter.', 'error');
+            const db = MC.db.data;
+            db.symptoms.push({
+                id: MC.uid('sym'),
+                categoryId: m.$('#s-cat').value,
+                name,
+                keywords: m.$('#s-kw').value.split(',').map((s) => s.trim()).filter(Boolean),
+                targetSpec: m.$('#s-spec').value,
+                redFlag: m.$('#s-red').checked,
+            });
+            MC.store.write(db);
+            MC.db.log(admin.fullName, 'CREATE_SYMPTOM', `Gejala "${name}" ditambahkan.`, 'success');
+            m.close();
+            MC.toast('Gejala ditambahkan.', 'success');
+            render();
+        });
+        MC.refreshIcons();
+    }
+
+    function editSymptom(id) {
+        const data = MC.db.data;
+        const s = data.symptoms.find((x) => x.id === id);
+        if (!s) return;
+        const m = MC.modal({
+            eyebrow: 'Master Data',
+            title: 'Edit gejala',
+            body: `
+              <div style="display:grid;gap:.7rem">
+                <div><label class="label">Nama gejala</label><input id="s-name" class="input" value="${MC.escape(s.name)}"></div>
+                <div><label class="label">Kategori</label><select id="s-cat" class="select">${data.symptomCategories
+                    .map((c) => `<option value="${c.id}" ${c.id === s.categoryId ? 'selected' : ''}>${MC.escape(c.name)}</option>`)
+                    .join('')}</select></div>
+                <div><label class="label">Rujukan spesialisasi</label><select id="s-spec" class="select">${data.specializations
+                    .map((sp) => `<option value="${sp.id}" ${sp.id === s.targetSpec ? 'selected' : ''}>${MC.escape(sp.name)}</option>`)
+                    .join('')}</select></div>
+                <div><label class="label">Kata kunci</label><input id="s-kw" class="input" value="${MC.escape((s.keywords || []).join(', '))}"></div>
+                <label style="display:flex;align-items:center;gap:.5rem;font-size:.77rem;font-weight:650;color:var(--mc-body);cursor:pointer">
+                  <input type="checkbox" id="s-red" class="checkbox" ${s.redFlag ? 'checked' : ''}> Gejala tanda bahaya (red flag)
+                </label>
+              </div>`,
+            footer: `<button class="btn btn-outline" data-close>Batal</button><button class="btn btn-primary" id="s-save">${MC.icon('save', 14)} Simpan</button>`,
+        });
+        m.$('#s-save').addEventListener('click', () => {
+            const db = MC.db.data;
+            const t = db.symptoms.find((x) => x.id === id);
+            t.name = m.$('#s-name').value.trim() || t.name;
+            t.categoryId = m.$('#s-cat').value;
+            t.targetSpec = m.$('#s-spec').value;
+            t.keywords = m.$('#s-kw').value.split(',').map((x) => x.trim()).filter(Boolean);
+            t.redFlag = m.$('#s-red').checked;
+            MC.store.write(db);
+            MC.db.log(admin.fullName, 'UPDATE_SYMPTOM', `Gejala "${t.name}" diperbarui.`, 'info');
+            m.close();
+            MC.toast('Gejala diperbarui.', 'success');
+            render();
+        });
+        MC.refreshIcons();
+    }
+
+    function deleteSymptom(id) {
+        const s = MC.db.data.symptoms.find((x) => x.id === id);
+        if (!s) return;
+        MC.confirm({
+            title: 'Hapus gejala?',
+            message: `"${s.name}" akan dihapus dari pilihan gejala pasien. Sesi lama tidak terpengaruh.`,
+            okText: 'Hapus',
+            danger: true,
+        }).then((ok) => {
+            if (!ok) return;
+            const db = MC.db.data;
+            db.symptoms = db.symptoms.filter((x) => x.id !== id);
+            MC.store.write(db);
+            MC.db.log(admin.fullName, 'DELETE_SYMPTOM', `Gejala "${s.name}" dihapus.`, 'warn');
+            MC.toast('Gejala dihapus.', 'success');
+            render();
+        });
+    }
+
+    function addSpec() {
+        const m = MC.modal({
+            eyebrow: 'Master Data',
+            title: 'Tambah spesialisasi',
+            body: `
+              <div style="display:grid;gap:.7rem">
+                <div><label class="label">Nama spesialisasi</label><input id="p-name" class="input" placeholder="Spesialis Mata"></div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem">
+                  <div><label class="label">Kode</label><input id="p-code" class="input" placeholder="SP-MATA"></div>
+                  <div><label class="label">Label singkat</label><input id="p-short" class="input" placeholder="Mata"></div>
+                </div>
+                <div><label class="label">Deskripsi</label><textarea id="p-desc" class="textarea" placeholder="Cakupan layanan spesialisasi ini."></textarea></div>
+              </div>`,
+            footer: `<button class="btn btn-outline" data-close>Batal</button><button class="btn btn-primary" id="p-save">${MC.icon('save', 14)} Simpan</button>`,
+        });
+        m.$('#p-save').addEventListener('click', () => {
+            const name = m.$('#p-name').value.trim();
+            if (name.length < 3) return MC.toast('Nama spesialisasi minimal 3 karakter.', 'error');
+            const db = MC.db.data;
+            db.specializations.push({
+                id: MC.uid('sp'),
+                code: m.$('#p-code').value.trim() || 'SP-BARU',
+                name,
+                short: m.$('#p-short').value.trim() || name.slice(0, 8),
+                desc: m.$('#p-desc').value.trim(),
+            });
+            MC.store.write(db);
+            MC.db.log(admin.fullName, 'CREATE_SPECIALIZATION', `Spesialisasi "${name}" ditambahkan.`, 'success');
+            m.close();
+            MC.toast('Spesialisasi ditambahkan.', 'success');
+            render();
+        });
+        MC.refreshIcons();
+    }
+
+    function editSpec(id) {
+        const data = MC.db.data;
+        const s = data.specializations.find((x) => x.id === id);
+        if (!s) return;
+        const m = MC.modal({
+            eyebrow: 'Master Data',
+            title: s.name,
+            body: `
+              <div style="display:grid;gap:.7rem">
+                <div><label class="label">Nama spesialisasi</label><input id="p-name" class="input" value="${MC.escape(s.name)}"></div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem">
+                  <div><label class="label">Kode</label><input id="p-code" class="input" value="${MC.escape(s.code)}"></div>
+                  <div><label class="label">Label singkat</label><input id="p-short" class="input" value="${MC.escape(s.short)}"></div>
+                </div>
+                <div><label class="label">Deskripsi</label><textarea id="p-desc" class="textarea">${MC.escape(s.desc || '')}</textarea></div>
+              </div>`,
+            footer: `<button class="btn btn-outline" data-close>Batal</button><button class="btn btn-primary" id="p-save">${MC.icon('save', 14)} Simpan</button>`,
+        });
+        m.$('#p-save').addEventListener('click', () => {
+            const db = MC.db.data;
+            const t = db.specializations.find((x) => x.id === id);
+            t.name = m.$('#p-name').value.trim() || t.name;
+            t.code = m.$('#p-code').value.trim() || t.code;
+            t.short = m.$('#p-short').value.trim() || t.short;
+            t.desc = m.$('#p-desc').value.trim();
+            db.doctors.forEach((d) => {
+                if (d.specId === id) d.title = t.name;
+            });
+            MC.store.write(db);
+            MC.db.log(admin.fullName, 'UPDATE_SPECIALIZATION', `Spesialisasi "${t.name}" diperbarui.`, 'info');
+            m.close();
+            MC.toast('Spesialisasi diperbarui.', 'success');
+            render();
+        });
+        MC.refreshIcons();
+    }
+
+    function setTab(t) {
+        tab = t;
+        history.replaceState(null, '', 'admin-symptoms.html' + (t === 'specs' ? '?tab=specs' : ''));
+        render();
+    }
+
+    render();
+</script>
+</body>
+</html>

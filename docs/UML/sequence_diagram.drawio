@@ -1,0 +1,299 @@
+<mxfile host="app.diagrams.net" modified="2026-11-19T06:00:00.000Z" agent="MedicareConsult/1.0" version="24.0.0">
+  <diagram id="seq-medicare" name="Sequence Diagram - Teleconsultation &amp; E-Prescription">
+    <mxGraphModel dx="1600" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1400" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Title -->
+        <mxCell id="seq_title" value="SEQUENCE DIAGRAM — ALUR KONSULTASI TELEHEALTH, DUAL-BOT TRIAGE, &amp; PENERBITAN E-RESEP" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=18;fontStyle=1;fontColor=#0D6E65;" vertex="1" parent="1">
+          <mxGeometry x="250" y="20" width="1050" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="seq_subtitle" value="Interaksi Real-Time Antara Pasien, Frontend Client, API Gateway, Triage Agent, Gemini AI, dan Database" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=12;fontColor=#5A6B67;" vertex="1" parent="1">
+          <mxGeometry x="250" y="55" width="1050" height="20" as="geometry" />
+        </mxCell>
+
+        <!-- PARTICIPANTS / LIFELINES -->
+        <!-- 1. Pasien -->
+        <mxCell id="ll_pasien" value="Pasien&#xa;(Browser / App)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#E8F4F2;strokeColor=#0D6E65;fontColor=#112320;fontStyle=1;size=40;" vertex="1" parent="1">
+          <mxGeometry x="60" y="100" width="120" height="1220" as="geometry" />
+        </mxCell>
+
+        <!-- 2. Frontend UI -->
+        <mxCell id="ll_frontend" value="Frontend Client&#xa;(Carely Web App)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#E8F4F2;strokeColor=#0D6E65;fontColor=#112320;fontStyle=1;size=40;" vertex="1" parent="1">
+          <mxGeometry x="240" y="100" width="130" height="1220" as="geometry" />
+        </mxCell>
+
+        <!-- 3. API Gateway &amp; Auth -->
+        <mxCell id="ll_gateway" value="API Gateway&#xa;(JWT Auth Guard)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#E8F4F2;strokeColor=#0D6E65;fontColor=#112320;fontStyle=1;size=40;" vertex="1" parent="1">
+          <mxGeometry x="430" y="100" width="130" height="1220" as="geometry" />
+        </mxCell>
+
+        <!-- 4. Gatekeeper &amp; Triage Service -->
+        <mxCell id="ll_triage" value="Triage Service&#xa;(Bot Penengah)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#E8F4F2;strokeColor=#0D6E65;fontColor=#112320;fontStyle=1;size=40;" vertex="1" parent="1">
+          <mxGeometry x="620" y="100" width="130" height="1220" as="geometry" />
+        </mxCell>
+
+        <!-- 5. WebSocket Chat Gateway -->
+        <mxCell id="ll_ws" value="WebSocket Gateway&#xa;(Chat Handler)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#E8F4F2;strokeColor=#0D6E65;fontColor=#112320;fontStyle=1;size=40;" vertex="1" parent="1">
+          <mxGeometry x="810" y="100" width="140" height="1220" as="geometry" />
+        </mxCell>
+
+        <!-- 6. Gemini AI Engine -->
+        <mxCell id="ll_gemini" value="Gemini AI Engine&#xa;(Dokter Bot Persona)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#FFFBEB;strokeColor=#F59E0B;fontColor=#92400E;fontStyle=1;size=40;" vertex="1" parent="1">
+          <mxGeometry x="1010" y="100" width="140" height="1220" as="geometry" />
+        </mxCell>
+
+        <!-- 7. Prescription &amp; PDF Generator -->
+        <mxCell id="ll_rx" value="Prescription Service&#xa;&amp; PDF Generator" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#E8F4F2;strokeColor=#0D6E65;fontColor=#112320;fontStyle=1;size=40;" vertex="1" parent="1">
+          <mxGeometry x="1210" y="100" width="150" height="1220" as="geometry" />
+        </mxCell>
+
+        <!-- 8. Database -->
+        <mxCell id="ll_db" value="Database Server&#xa;(MySQL / PostgreSQL)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#F1F5F9;strokeColor=#64748B;fontColor=#334155;fontStyle=1;size=40;" vertex="1" parent="1">
+          <mxGeometry x="1410" y="100" width="140" height="1220" as="geometry" />
+        </mxCell>
+
+        <!-- ACTIVATION BARS &amp; MESSAGES -->
+
+        <!-- 1. Pasien pilih gejala &amp; ketik keluhan -->
+        <mxCell id="m1" value="1: submitKeluhan(kategori, subGejala, teksKeluhan)" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;strokeColor=#0D6E65;strokeWidth=1.5;fontColor=#112320;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="120" y="180" as="sourcePoint" />
+            <mxPoint x="305" y="180" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 2. Frontend kirim POST ke API Gateway -->
+        <mxCell id="m2" value="2: POST /api/v1/consultations/triage {payload}" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;strokeColor=#0D6E65;strokeWidth=1.5;fontColor=#112320;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="305" y="210" as="sourcePoint" />
+            <mxPoint x="495" y="210" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 3. Gateway validasi token &amp; forward ke Triage -->
+        <mxCell id="m3" value="3: processTriage(userId, complaintPayload)" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;strokeColor=#0D6E65;strokeWidth=1.5;fontColor=#112320;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="495" y="240" as="sourcePoint" />
+            <mxPoint x="685" y="240" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 4. Triage cek Gatekeeper profil pasien -->
+        <mxCell id="m4" value="4: SELECT profile_completed, drug_allergies FROM patients" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;strokeColor=#0D6E65;strokeWidth=1.5;fontColor=#112320;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="685" y="270" as="sourcePoint" />
+            <mxPoint x="1480" y="270" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 5. DB return profil -->
+        <mxCell id="m5" value="5: return {profile_completed: true, allergies: ['Amoxicillin']}" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;rounded=0;strokeColor=#5A6B67;fontColor=#5A6B67;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1480" y="300" as="sourcePoint" />
+            <mxPoint x="685" y="300" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 6. Triage evaluate keywords &amp; red flag -->
+        <mxCell id="m6" value="6: evaluateRedFlagsAndSpecialist(complaintText)" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;strokeColor=#0D6E65;strokeWidth=1.5;fontColor=#112320;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="685" y="330" as="sourcePoint" />
+            <mxPoint x="685" y="360" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="740" y="330" />
+              <mxPoint x="740" y="360" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 7. Triage insert sesi konsultasi baru -->
+        <mxCell id="m7" value="7: INSERT INTO consultation_sessions (status='IN_CHAT', bot_id=1)" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;strokeColor=#0D6E65;strokeWidth=1.5;fontColor=#112320;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="685" y="390" as="sourcePoint" />
+            <mxPoint x="1480" y="390" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="m8" value="8: return {session_id: 'MC-0812', doctor: 'dr. Farah Sp.P'}" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;rounded=0;strokeColor=#5A6B67;fontColor=#5A6B67;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1480" y="420" as="sourcePoint" />
+            <mxPoint x="685" y="420" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 9. Triage return ke Gateway -> Frontend -->
+        <mxCell id="m9" value="9: 200 OK {sessionId: 'MC-0812', doctorPersona, wsUrl}" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;rounded=0;strokeColor=#5A6B67;fontColor=#5A6B67;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="685" y="460" as="sourcePoint" />
+            <mxPoint x="305" y="460" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 10. Frontend buka WebSocket -->
+        <mxCell id="m10" value="10: wsConnect(sessionId, jwtToken)" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;strokeColor=#0D6E65;strokeWidth=1.5;fontColor=#112320;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="305" y="500" as="sourcePoint" />
+            <mxPoint x="880" y="500" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="m11" value="11: connectionAck() &amp; bindSessionContext()" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;rounded=0;strokeColor=#5A6B67;fontColor=#5A6B67;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="880" y="530" as="sourcePoint" />
+            <mxPoint x="305" y="530" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 12. WebSocket panggil Gemini untuk salam awal -->
+        <mxCell id="m12" value="12: initConsultation(systemPrompt, patientData, initialComplaint)" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;strokeColor=#0D6E65;strokeWidth=1.5;fontColor=#112320;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="880" y="570" as="sourcePoint" />
+            <mxPoint x="1080" y="570" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="m13" value="13: return {message: 'Halo Andi, saya dr. Farah. Keluhan batuk Anda...'}" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;rounded=0;strokeColor=#F59E0B;fontColor=#92400E;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1080" y="610" as="sourcePoint" />
+            <mxPoint x="880" y="610" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 14. WS broadcast pesan dokter ke UI -->
+        <mxCell id="m14" value="14: EMIT: message_received {sender: 'DOCTOR_BOT', text}" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;strokeColor=#0D6E65;strokeWidth=1.5;fontColor=#112320;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="880" y="640" as="sourcePoint" />
+            <mxPoint x="305" y="640" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="m15" value="15: renderMessageOnScreen('dr. Farah, Sp.P')" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;strokeColor=#0D6E65;strokeWidth=1.5;fontColor=#112320;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="305" y="670" as="sourcePoint" />
+            <mxPoint x="120" y="670" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 16. Pasien balas interaktif -->
+        <mxCell id="m16" value="16: ketikBalasan('Dahaknya kuning dok, sudah 3 hari, agak sesak')" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;strokeColor=#0D6E65;strokeWidth=1.5;fontColor=#112320;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="120" y="710" as="sourcePoint" />
+            <mxPoint x="305" y="710" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="m17" value="17: EMIT: send_message {text: 'Dahaknya kuning...'}" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;strokeColor=#0D6E65;strokeWidth=1.5;fontColor=#112320;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="305" y="740" as="sourcePoint" />
+            <mxPoint x="880" y="740" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 18. Simpan chat ke DB -->
+        <mxCell id="m18" value="18: INSERT INTO chat_messages (session_id, sender='PATIENT', text)" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;strokeColor=#0D6E65;strokeWidth=1.5;fontColor=#112320;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="880" y="770" as="sourcePoint" />
+            <mxPoint x="1480" y="770" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 19. Forward pesan pasien ke Gemini -->
+        <mxCell id="m19" value="19: generateClinicalResponse(chatHistory, newPatientReply)" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;strokeColor=#0D6E65;strokeWidth=1.5;fontColor=#112320;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="880" y="810" as="sourcePoint" />
+            <mxPoint x="1080" y="810" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 20. Gemini rumuskan diagnosis &amp; obat -->
+        <mxCell id="m20" value="20: return {diagnosis: 'Bronkitis Akut Ringan', rxPayload: [Ambroxol, Vit C]}" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;rounded=0;strokeColor=#F59E0B;fontColor=#92400E;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1080" y="850" as="sourcePoint" />
+            <mxPoint x="880" y="850" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 21. WS minta validasi dan penerbitan resep -->
+        <mxCell id="m21" value="21: validateAndIssuePrescription(sessionId, rxPayload, allergies)" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;strokeColor=#0D6E65;strokeWidth=1.5;fontColor=#112320;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="880" y="890" as="sourcePoint" />
+            <mxPoint x="1285" y="890" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 22. Prescription cek alergi internal -->
+        <mxCell id="m22" value="22: checkContraindications(rxItems, ['Amoxicillin']) -> ALLERGY_SAFE" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;strokeColor=#0D6E65;strokeWidth=1.5;fontColor=#112320;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1285" y="920" as="sourcePoint" />
+            <mxPoint x="1285" y="950" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="1340" y="920" />
+              <mxPoint x="1340" y="950" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 23. Simpan resep ke DB -->
+        <mxCell id="m23" value="23: INSERT INTO diagnoses, prescriptions, prescription_items" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;strokeColor=#0D6E65;strokeWidth=1.5;fontColor=#112320;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1285" y="980" as="sourcePoint" />
+            <mxPoint x="1480" y="980" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 24. Render PDF Document ber-QR Code -->
+        <mxCell id="m24" value="24: renderPdfDocument(rxNumber, qrCodeHash, doctorSIP)" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;strokeColor=#0D6E65;strokeWidth=1.5;fontColor=#112320;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1285" y="1020" as="sourcePoint" />
+            <mxPoint x="1285" y="1050" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="1340" y="1020" />
+              <mxPoint x="1340" y="1050" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="m25" value="25: return {rxNumber: 'RX-20261005-0812', pdfUrl: '/storage/rx/0812.pdf'}" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;rounded=0;strokeColor=#5A6B67;fontColor=#5A6B67;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1285" y="1090" as="sourcePoint" />
+            <mxPoint x="880" y="1090" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 26. WS kirim event resep selesai ke UI -->
+        <mxCell id="m26" value="26: EMIT: prescription_ready {diagnosis, rxNumber, pdfDownloadUrl}" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;strokeColor=#0D6E65;strokeWidth=1.5;fontColor=#112320;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="880" y="1130" as="sourcePoint" />
+            <mxPoint x="305" y="1130" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 27. Frontend tampilkan kartu resep &amp; tombol download -->
+        <mxCell id="m27" value="27: tampilkanKartuResep(Tombol 'Unduh E-Resep PDF')" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;strokeColor=#0D6E65;strokeWidth=1.5;fontColor=#112320;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="305" y="1170" as="sourcePoint" />
+            <mxPoint x="120" y="1170" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 28. Pasien klik unduh -> GET file PDF -->
+        <mxCell id="m28" value="28: GET /storage/prescriptions/RX-0812.pdf" style="html=1;verticalAlign=bottom;endArrow=block;rounded=0;strokeColor=#0D6E65;strokeWidth=1.5;fontColor=#112320;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="120" y="1210" as="sourcePoint" />
+            <mxPoint x="1285" y="1210" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="m29" value="29: 200 OK (Stream PDF Binary - Siap Cetak Apotek)" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;rounded=0;strokeColor=#0D6E65;strokeWidth=1.5;fontColor=#0D6E65;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1285" y="1250" as="sourcePoint" />
+            <mxPoint x="120" y="1250" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,175 @@
+/* E-prescription document styles (screen + print) */
+
+#rxOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    background: rgba(8, 26, 23, .55);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    display: flex;
+    flex-direction: column;
+    animation: fadeIn .2s ease;
+}
+
+#rxOverlay .rx-toolbar {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .7rem 1rem;
+    background: #fff;
+    border-bottom: 1px solid #E4ECEA;
+    flex-wrap: wrap;
+}
+
+#rxOverlay .rx-scroll {
+    flex: 1;
+    overflow: auto;
+    padding: 1.1rem;
+}
+
+#rxOverlay .rx-paper {
+    background: #fff;
+    border-radius: 18px;
+    box-shadow: 0 40px 90px -40px rgba(6, 61, 56, .6);
+    max-width: 780px;
+    margin: 0 auto;
+    overflow: hidden;
+}
+
+.rx-head {
+    background: linear-gradient(120deg, #0D6E65, #085049);
+    color: #fff;
+    padding: 18px 26px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.rx-head .rx-brand { display: flex; align-items: center; gap: 10px; }
+.rx-head .rx-logo {
+    width: 40px; height: 40px; border-radius: 12px;
+    background: rgba(255,255,255,.18);
+    border: 1px solid rgba(255,255,255,.28);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 20px;
+}
+
+.rx-body { padding: 22px 26px 8px; }
+
+.rx-section { margin-bottom: 16px; }
+
+.rx-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 22px; }
+
+.rx-kv { margin-bottom: 6px; }
+
+.rx-med {
+    border: 1px solid #E4ECEA;
+    border-radius: 12px;
+    padding: 11px 13px;
+    margin-bottom: 9px;
+    background: #FCFEFD;
+}
+
+.rx-med .rx-med-name { font-weight: 800; font-size: 12.5px; color: #112320; }
+.rx-med .rx-med-line { font-size: 11px; color: #4A5B57; margin-top: 3px; }
+
+.rx-footer {
+    padding: 16px 26px 22px;
+    display: flex;
+    justify-content: space-between;
+    gap: 18px;
+    flex-wrap: wrap;
+    border-top: 1px dashed #C9D9D5;
+    margin-top: 6px;
+}
+
+.rx-sign {
+    min-width: 190px;
+    text-align: center;
+}
+
+.rx-sign .rx-sign-box {
+    border: 1px dashed #B9CBC7;
+    border-radius: 10px;
+    padding: 14px 10px;
+    margin-bottom: 8px;
+    background: #FAFDFC;
+}
+
+.rx-verify {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+}
+
+.rx-qr {
+    width: 92px; height: 92px;
+    border-radius: 8px;
+    border: 1px solid #DCE7E4;
+    background: #fff;
+    padding: 4px;
+    flex-shrink: 0;
+}
+
+.rx-verify code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 9.5px;
+    color: #4A5B57;
+    word-break: break-all;
+    line-height: 1.5;
+}
+
+.rx-stamp {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: #0B6B4F;
+    border: 1.5px solid #0B6B4F;
+    border-radius: 8px;
+    padding: 4px 8px;
+    transform: rotate(-4deg);
+    opacity: .85;
+}
+
+@media (max-width: 560px) {
+    .rx-grid2 { grid-template-columns: 1fr; }
+    .rx-body { padding: 16px; }
+    .rx-head { padding: 14px 16px; }
+    .rx-footer { padding: 14px 16px 18px; }
+}
+
+@media print {
+    @page { size: A4; margin: 8mm; }
+
+    body.printing-rx > *:not(#rxOverlay) { display: none !important; }
+
+    #rxOverlay {
+        position: static !important;
+        display: block !important;
+        background: #fff !important;
+        backdrop-filter: none !important;
+        inset: auto !important;
+    }
+
+    #rxOverlay .rx-toolbar { display: none !important; }
+
+    #rxOverlay .rx-scroll { overflow: visible !important; padding: 0 !important; }
+
+    #rxOverlay .rx-paper {
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+    }
+
+    .rx-head { background: #0D6E65 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .rx-stamp, .rx-med, .rx-sign .rx-sign-box { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

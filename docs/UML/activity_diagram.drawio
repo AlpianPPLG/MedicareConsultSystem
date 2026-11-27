@@ -1,0 +1,316 @@
+<mxfile host="app.diagrams.net" modified="2026-11-19T06:00:00.000Z" agent="MedicareConsult/1.0" version="24.0.0">
+  <diagram id="activity-medicare" name="Activity Diagram - End-to-End Telehealth Workflow">
+    <mxGraphModel dx="1600" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1500" pageHeight="1200" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Title -->
+        <mxCell id="act_title" value="ACTIVITY DIAGRAM — ALUR END-TO-END TELEHEALTH MEDICARE CONSULT" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=18;fontStyle=1;fontColor=#0D6E65;" vertex="1" parent="1">
+          <mxGeometry x="350" y="20" width="800" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="act_subtitle" value="Diagram Aktivitas Komprehensif Berdasarkan Swimlane Multi-Aktor &amp; Layanan Sistem" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=12;fontColor=#5A6B67;" vertex="1" parent="1">
+          <mxGeometry x="350" y="55" width="800" height="20" as="geometry" />
+        </mxCell>
+
+        <!-- SWIMLANE 1: PASIEN -->
+        <mxCell id="lane_pasien" value="PASIEN (USER INTERFACE)" style="swimlane;whiteSpace=wrap;html=1;fillColor=#F8FAF9;strokeColor=#0D6E65;strokeWidth=1.5;fontStyle=1;fontColor=#112320;startSize=40;" vertex="1" parent="1">
+          <mxGeometry x="50" y="90" width="340" height="1060" as="geometry" />
+        </mxCell>
+
+        <!-- SWIMLANE 2: GATEKEEPER &amp; TRIAGE -->
+        <mxCell id="lane_triage" value="GATEKEEPER &amp; BOT PENENGAH (TRIAGE)" style="swimlane;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0D6E65;strokeWidth=1.5;fontStyle=1;fontColor=#112320;startSize=40;" vertex="1" parent="1">
+          <mxGeometry x="390" y="90" width="370" height="1060" as="geometry" />
+        </mxCell>
+
+        <!-- SWIMLANE 3: DOKTER SPESIALIS AI -->
+        <mxCell id="lane_doctor" value="DOKTER SPESIALIS AI (GEMINI ENGINE)" style="swimlane;whiteSpace=wrap;html=1;fillColor=#F8FAF9;strokeColor=#0D6E65;strokeWidth=1.5;fontStyle=1;fontColor=#112320;startSize=40;" vertex="1" parent="1">
+          <mxGeometry x="760" y="90" width="360" height="1060" as="geometry" />
+        </mxCell>
+
+        <!-- SWIMLANE 4: LAYANAN E-RESEP &amp; STORAGE -->
+        <mxCell id="lane_rx" value="ENGINE RESEP &amp; PDF SERVICE" style="swimlane;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0D6E65;strokeWidth=1.5;fontStyle=1;fontColor=#112320;startSize=40;" vertex="1" parent="1">
+          <mxGeometry x="1120" y="90" width="330" height="1060" as="geometry" />
+        </mxCell>
+
+        <!-- Nodes in Lane 1 (Pasien) -->
+        <mxCell id="node_start" value="" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#0D6E65;strokeColor=#063D38;" vertex="1" parent="lane_pasien">
+          <mxGeometry x="155" y="60" width="30" height="30" as="geometry" />
+        </mxCell>
+
+        <mxCell id="act_login" value="Buka Aplikasi &amp;&#xa;Login Akun" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0D6E65;fontColor=#112320;fontStyle=1;arcSize=30;" vertex="1" parent="lane_pasien">
+          <mxGeometry x="90" y="120" width="160" height="50" as="geometry" />
+        </mxCell>
+
+        <mxCell id="act_form_biodata" value="Lengkapi Biodata:&#xa;NIK, Usia, BB/TB,&#xa;&amp; Riwayat Alergi Obat" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFBEB;strokeColor=#F59E0B;fontColor=#92400E;fontStyle=1;arcSize=25;" vertex="1" parent="lane_pasien">
+          <mxGeometry x="85" y="270" width="170" height="60" as="geometry" />
+        </mxCell>
+
+        <mxCell id="act_pilih_gejala" value="Pilih Kategori Gejala&#xa;(Umum / Organ Dalam) &amp;&#xa;Tulis Keluhan Awal" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0D6E65;fontColor=#112320;fontStyle=1;arcSize=25;" vertex="1" parent="lane_pasien">
+          <mxGeometry x="85" y="400" width="170" height="60" as="geometry" />
+        </mxCell>
+
+        <mxCell id="act_chat_pasien" value="Kirim Pesan &amp; Tanggapi&#xa;Pertanyaan Anamnesis&#xa;Dokter via Chat Room" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0D6E65;fontColor=#112320;fontStyle=1;arcSize=25;" vertex="1" parent="lane_pasien">
+          <mxGeometry x="85" y="650" width="170" height="60" as="geometry" />
+        </mxCell>
+
+        <mxCell id="act_unduh_pdf" value="Klik Tombol &amp;&#xa;Unduh Berkas E-Resep PDF" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F4F2;strokeColor=#0D6E65;strokeWidth=1.5;fontColor=#0D6E65;fontStyle=1;arcSize=25;" vertex="1" parent="lane_pasien">
+          <mxGeometry x="85" y="930" width="170" height="50" as="geometry" />
+        </mxCell>
+
+        <mxCell id="node_end" value="" style="ellipse;html=1;shape=endState;fillColor=#0D6E65;strokeColor=#063D38;" vertex="1" parent="lane_pasien">
+          <mxGeometry x="155" y="1010" width="30" height="30" as="geometry" />
+        </mxCell>
+
+        <!-- Nodes in Lane 2 (Gatekeeper &amp; Triage) -->
+        <mxCell id="dec_profile" value="Profil Medis&#xa;Lengkap 100%?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#E8F4F2;strokeColor=#0D6E65;fontColor=#112320;fontStyle=1;" vertex="1" parent="lane_triage">
+          <mxGeometry x="120" y="180" width="130" height="70" as="geometry" />
+        </mxCell>
+
+        <mxCell id="act_val_save" value="Validasi &amp; Simpan Rekam&#xa;Medis ke Database&#xa;(profile_completed = TRUE)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0D6E65;fontColor=#112320;fontStyle=1;arcSize=25;" vertex="1" parent="lane_triage">
+          <mxGeometry x="95" y="275" width="180" height="50" as="geometry" />
+        </mxCell>
+
+        <mxCell id="act_analisis_triage" value="Bot Penengah Menganalisis&#xa;Teks Keluhan &amp; Gejala" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0D6E65;fontColor=#112320;fontStyle=1;arcSize=25;" vertex="1" parent="lane_triage">
+          <mxGeometry x="95" y="405" width="180" height="50" as="geometry" />
+        </mxCell>
+
+        <mxCell id="dec_redflag" value="Terdeteksi&#xa;Red Flag / Darurat?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FEE2E2;strokeColor=#EF4444;fontColor=#991B1B;fontStyle=1;" vertex="1" parent="lane_triage">
+          <mxGeometry x="110" y="480" width="150" height="70" as="geometry" />
+        </mxCell>
+
+        <mxCell id="act_darurat" value="Trigger Peringatan Darurat:&#xa;Rujukan Segera ke IGD &amp;&#xa;Panggilan Ambulans 119" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEE2E2;strokeColor=#EF4444;fontColor=#991B1B;fontStyle=1;arcSize=25;" vertex="1" parent="lane_triage">
+          <mxGeometry x="95" y="580" width="180" height="60" as="geometry" />
+        </mxCell>
+
+        <mxCell id="node_end_darurat" value="" style="ellipse;html=1;shape=endState;fillColor=#EF4444;strokeColor=#991B1B;" vertex="1" parent="lane_triage">
+          <mxGeometry x="170" y="670" width="30" height="30" as="geometry" />
+        </mxCell>
+
+        <mxCell id="act_route_spesialis" value="Petakan Kode Spesialis&#xa;&amp; Handover Konteks Medis&#xa;ke Dokter Bot Terkait" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0D6E65;fontColor=#112320;fontStyle=1;arcSize=25;" vertex="1" parent="lane_triage">
+          <mxGeometry x="95" y="730" width="180" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- Nodes in Lane 3 (Dokter Spesialis AI) -->
+        <mxCell id="act_salam_anamnesis" value="Dokter Bot Menyapa &amp;&#xa;Mulai Anamnesis SOAP&#xa;via Ruang Chat WebSocket" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0D6E65;fontColor=#112320;fontStyle=1;arcSize=25;" vertex="1" parent="lane_doctor">
+          <mxGeometry x="90" y="570" width="180" height="55" as="geometry" />
+        </mxCell>
+
+        <mxCell id="act_proses_gemini" value="Engine Gemini Memproses&#xa;Keluhan &amp; Menyusun Pertanyaan&#xa;Lanjutan / Rekomendasi" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0D6E65;fontColor=#112320;fontStyle=1;arcSize=25;" vertex="1" parent="lane_doctor">
+          <mxGeometry x="85" y="650" width="190" height="60" as="geometry" />
+        </mxCell>
+
+        <mxCell id="dec_anamnesis_cukup" value="Data Anamnesis&#xa;Cukup Memadai?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#E8F4F2;strokeColor=#0D6E65;fontColor=#112320;fontStyle=1;" vertex="1" parent="lane_doctor">
+          <mxGeometry x="110" y="740" width="140" height="70" as="geometry" />
+        </mxCell>
+
+        <mxCell id="act_tetapkan_diagnosa" value="Tetapkan Diagnosis Kerja &amp;&#xa;Edukasi Non-Farmakologis" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0D6E65;fontColor=#112320;fontStyle=1;arcSize=25;" vertex="1" parent="lane_doctor">
+          <mxGeometry x="90" y="840" width="180" height="50" as="geometry" />
+        </mxCell>
+
+        <mxCell id="act_draf_resep" value="Rumuskan Draf Resep Obat&#xa;(Bebas / Bebas Terbatas)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0D6E65;fontColor=#112320;fontStyle=1;arcSize=25;" vertex="1" parent="lane_doctor">
+          <mxGeometry x="90" y="915" width="180" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- Nodes in Lane 4 (Layanan E-Resep &amp; PDF) -->
+        <mxCell id="act_cek_alergi" value="Cocokkan Daftar Obat vs&#xa;Riwayat Alergi Pasien" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0D6E65;fontColor=#112320;fontStyle=1;arcSize=25;" vertex="1" parent="lane_rx">
+          <mxGeometry x="75" y="700" width="180" height="50" as="geometry" />
+        </mxCell>
+
+        <mxCell id="dec_alergi" value="Ada Risiko&#xa;Kontraindikasi?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#E8F4F2;strokeColor=#0D6E65;fontColor=#112320;fontStyle=1;" vertex="1" parent="lane_rx">
+          <mxGeometry x="100" y="780" width="130" height="65" as="geometry" />
+        </mxCell>
+
+        <mxCell id="act_ganti_obat" value="Minta Penggantian Obat&#xa;Alternatif yang Aman" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFBEB;strokeColor=#F59E0B;fontColor=#92400E;fontStyle=1;arcSize=25;" vertex="1" parent="lane_rx">
+          <mxGeometry x="75" y="870" width="180" height="45" as="geometry" />
+        </mxCell>
+
+        <mxCell id="act_generate_pdf" value="Generate Berkas PDF:&#xa;Kop Medicare, No. SIP,&#xa;&amp; QR Code Verifikasi" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F4F2;strokeColor=#0D6E65;fontColor=#0D6E65;fontStyle=1;arcSize=25;" vertex="1" parent="lane_rx">
+          <mxGeometry x="75" y="930" width="180" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- Edges / Transitions -->
+        <!-- Start -> Login -->
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0D6E65;strokeWidth=1.5;" edge="1" parent="1" source="node_start" target="act_login">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Login -> Check Profile -->
+        <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0D6E65;strokeWidth=1.5;" edge="1" parent="1" source="act_login" target="dec_profile">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Check Profile == FALSE -> Form Biodata -->
+        <mxCell id="e3" value="[Belum Lengkap]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#EF4444;fontColor=#DC2626;fontSize=11;strokeWidth=1.5;" edge="1" parent="1" source="dec_profile" target="act_form_biodata">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="575" y="325" />
+              <mxPoint x="220" y="325" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Form Biodata -> Save Biodata -->
+        <mxCell id="e4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0D6E65;strokeWidth=1.5;" edge="1" parent="1" source="act_form_biodata" target="act_val_save">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Save Biodata -> Kembali ke Check Profile -->
+        <mxCell id="e5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0D6E65;strokeWidth=1.5;" edge="1" parent="1" source="act_val_save" target="dec_profile">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="640" y="390" />
+              <mxPoint x="640" y="305" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Check Profile == TRUE -> Pilih Gejala -->
+        <mxCell id="e6" value="[Lengkap 100%]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0D6E65;fontColor=#0D6E65;fontSize=11;strokeWidth=1.5;" edge="1" parent="1" source="dec_profile" target="act_pilih_gejala">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="575" y="470" />
+              <mxPoint x="220" y="470" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Pilih Gejala -> Analisis Triage -->
+        <mxCell id="e7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0D6E65;strokeWidth=1.5;" edge="1" parent="1" source="act_pilih_gejala" target="act_analisis_triage">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Analisis Triage -> Check Red Flag -->
+        <mxCell id="e8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0D6E65;strokeWidth=1.5;" edge="1" parent="1" source="act_analisis_triage" target="dec_redflag">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Red Flag == YA -> Darurat -->
+        <mxCell id="e9" value="[Ya: Bahaya Darurat]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#EF4444;fontColor=#DC2626;fontSize=11;strokeWidth=1.5;" edge="1" parent="1" source="dec_redflag" target="act_darurat">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Darurat -> End Darurat -->
+        <mxCell id="e10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#EF4444;strokeWidth=1.5;" edge="1" parent="1" source="act_darurat" target="node_end_darurat">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Red Flag == TIDAK -> Route Spesialis -->
+        <mxCell id="e11" value="[Tidak: Aman]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0D6E65;fontColor=#0D6E65;fontSize=11;strokeWidth=1.5;" edge="1" parent="1" source="dec_redflag" target="act_route_spesialis">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="430" y="605" />
+              <mxPoint x="430" y="845" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Route Spesialis -> Salam Anamnesis Dokter -->
+        <mxCell id="e12" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0D6E65;strokeWidth=1.5;" edge="1" parent="1" source="act_route_spesialis" target="act_salam_anamnesis">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="720" y="850" />
+              <mxPoint x="720" y="685" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Salam Anamnesis -> Chat Pasien -->
+        <mxCell id="e13" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0D6E65;strokeWidth=1.5;" edge="1" parent="1" source="act_salam_anamnesis" target="act_chat_pasien">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="850" y="770" />
+              <mxPoint x="220" y="770" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Chat Pasien -> Proses Gemini -->
+        <mxCell id="e14" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0D6E65;strokeWidth=1.5;" edge="1" parent="1" source="act_chat_pasien" target="act_proses_gemini">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Proses Gemini -> Anamnesis Cukup? -->
+        <mxCell id="e15" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0D6E65;strokeWidth=1.5;" edge="1" parent="1" source="act_proses_gemini" target="dec_anamnesis_cukup">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Anamnesis Belum Cukup -> Kembali ke Chat Pasien -->
+        <mxCell id="e16" value="[Belum Cukup]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#5A6B67;fontColor=#5A6B67;fontSize=11;strokeWidth=1.5;" edge="1" parent="1" source="dec_anamnesis_cukup" target="act_chat_pasien">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="940" y="860" />
+              <mxPoint x="360" y="860" />
+              <mxPoint x="360" y="770" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Anamnesis Cukup -> Tetapkan Diagnosa -->
+        <mxCell id="e17" value="[Cukup]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0D6E65;fontColor=#0D6E65;fontSize=11;strokeWidth=1.5;" edge="1" parent="1" source="dec_anamnesis_cukup" target="act_tetapkan_diagnosa">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Tetapkan Diagnosa -> Draf Resep -->
+        <mxCell id="e18" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0D6E65;strokeWidth=1.5;" edge="1" parent="1" source="act_tetapkan_diagnosa" target="act_draf_resep">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Draf Resep -> Cek Alergi di Engine Resep -->
+        <mxCell id="e19" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0D6E65;strokeWidth=1.5;" edge="1" parent="1" source="act_draf_resep" target="act_cek_alergi">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1080" y="1030" />
+              <mxPoint x="1080" y="815" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Cek Alergi -> Decision Alergi -->
+        <mxCell id="e20" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0D6E65;strokeWidth=1.5;" edge="1" parent="1" source="act_cek_alergi" target="dec_alergi">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Decision Alergi == YA -> Ganti Obat -->
+        <mxCell id="e21" value="[Ya: Ada Alergi]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#EF4444;fontColor=#DC2626;fontSize=11;strokeWidth=1.5;" edge="1" parent="1" source="dec_alergi" target="act_ganti_obat">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Ganti Obat -> Draf Resep Dokter -->
+        <mxCell id="e22" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0D6E65;strokeWidth=1.5;" edge="1" parent="1" source="act_ganti_obat" target="act_draf_resep">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1200" y="1025" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Decision Alergi == TIDAK -> Generate PDF -->
+        <mxCell id="e23" value="[Aman]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0D6E65;fontColor=#0D6E65;fontSize=11;strokeWidth=1.5;" edge="1" parent="1" source="dec_alergi" target="act_generate_pdf">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1340" y="902" />
+              <mxPoint x="1340" y="1050" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Generate PDF -> Unduh PDF Pasien -->
+        <mxCell id="e24" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0D6E65;strokeWidth=1.5;" edge="1" parent="1" source="act_generate_pdf" target="act_unduh_pdf">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1285" y="1065" />
+              <mxPoint x="220" y="1065" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Unduh PDF -> Selesai -->
+        <mxCell id="e25" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0D6E65;strokeWidth=1.5;" edge="1" parent="1" source="act_unduh_pdf" target="node_end">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

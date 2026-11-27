@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profil & Rekam Medis — Medicare Consult</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/theme.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+<script src="assets/js/db.js"></script>
+<script src="assets/js/auth.js"></script>
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/shell.js"></script>
+<script>
+    const ctx = MC.mountShell({ role: 'patient', active: 'profile', title: 'Profil & Rekam Medis', eyebrow: 'Ruang Pasien' });
+    let user = ctx.user;
+    const welcome = new URLSearchParams(location.search).get('welcome');
+
+    function render() {
+        user = MC.db.userById(user.id);
+        const p = user.patient || {};
+        const comp = MC.profileCompleteness(user);
+        const bmi = MC.bmi(p.weight, p.height);
+
+        ctx.content.innerHTML = `
+        <div class="fade-up" style="display:grid;gap:1rem;max-width:1000px;margin:0 auto">
+          ${welcome ? `<div class="card-flat" style="padding:.85rem 1rem;background:#F4FBF9;border-color:#CFE9E2;display:flex;gap:.6rem;align-items:flex-start">
+            <span style="color:var(--mc-primary)">${MC.icon('party-popper', 17)}</span>
+            <p style="font-size:.75rem;color:#0A4B44;line-height:1.55"><b>Akun Anda aktif.</b> Lengkapi rekam medis di bawah agar dapat memulai konsultasi. Data ini dipakai dokter untuk menyesuaikan dosis dan menghindari alergi obat.</p>
+          </div>` : ''}
+
+          <div class="card card-pad" style="display:flex;gap:.9rem;align-items:center;flex-wrap:wrap">
+            ${MC.avatarHtml(user.fullName, 56)}
+            <div style="flex:1;min-width:190px">
+              <div style="font-size:1.05rem;font-weight:800;letter-spacing:-.02em;color:var(--mc-ink)">${MC.escape(user.fullName)}</div>
+              <div style="font-size:.72rem;color:var(--mc-muted);margin-top:.1rem">${MC.escape(user.email)} • ${MC.escape(user.phone || 'nomor belum diisi')}</div>
+              <div style="display:flex;align-items:center;gap:.45rem;margin-top:.4rem;flex-wrap:wrap">
+                <span class="badge badge-teal">${MC.roleLabel[user.role]}</span>
+                ${MC.badgeFor(user.status)}
+                ${comp.complete ? `<span class="badge badge-green">${MC.icon('check-circle-2', 11)} Rekam medis lengkap</span>` : `<span class="badge badge-amber">${comp.percent}% lengkap</span>`}
+              </div>
+            </div>
+            <div style="min-width:160px;flex:1">
+              <div class="progress" style="margin-bottom:.3rem"><span style="width:${comp.percent}%"></span></div>
+              <div style="font-size:.64rem;color:var(--mc-muted);display:flex;justify-content:space-between"><span>Kelengkapan</span><b style="color:var(--mc-ink)">${comp.percent}%</b></div>
+            </div>
+          </div>
+
+          <form id="profileForm" onsubmit="saveProfile(event)" style="display:grid;gap:1rem">
+            <!-- IDENTITAS -->
+            <section class="card card-pad">
+              <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.9rem">
+                <span style="width:30px;height:30px;border-radius:9px;background:var(--mc-primary-light);color:var(--mc-primary);display:inline-flex;align-items:center;justify-content:center">${MC.icon('id-card', 15)}</span>
+                <div><div class="section-title">1. Identitas Utama</div><p class="hint">Sesuai dokumen kependudukan.</p></div>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.7rem">
+                <div>
+                  <label class="label" for="f-name">Nama lengkap (KTP)</label>
+                  <input id="f-name" class="input" value="${MC.escape(user.fullName)}" required>
+                </div>
+                <div>
+                  <label class="label" for="f-nik">NIK (16 digit)</label>
+                  <input id="f-nik" class="input" inputmode="numeric" maxlength="16" placeholder="3201234567890001" value="${MC.escape(p.nik || '')}">
+                  <p class="hint" style="margin-top:.25rem">Wajib 16 digit angka.</p>
+                </div>
+                <div>
+                  <label class="label" for="f-dob">Tanggal lahir</label>
+                  <input id="f-dob" class="input" type="date" value="${MC.escape(p.dob || '')}">
+                </div>
+                <div>
+                  <label class="label" for="f-phone">No. WhatsApp aktif</label>
+                  <input id="f-phone" class="input" inputmode="tel" value="${MC.escape(user.phone || '')}" placeholder="0812xxxxxxx">
+                </div>
+                <div>
+                  <label class="label" for="f-gender">Jenis kelamin</label>
+                  <select id="f-gender" class="select">
+                    <option value="" ${!p.gender ? 'selected' : ''} disabled>Pilih...</option>
+                    <option value="MALE" ${p.gender === 'MALE' ? 'selected' : ''}>Laki-laki</option>
+                    <option value="FEMALE" ${p.gender === 'FEMALE' ? 'selected' : ''}>Perempuan</option>
+                  </select>
+                </div>
+                <div style="grid-column:1/-1">
+                  <label class="label" for="f-address">Alamat domisili</label>
+                  <input id="f-address" class="input" value="${MC.escape(p.address || '')}" placeholder="Jalan, kota, provinsi">
+                </div>
+              </div>
+            </section>
+
+            <!-- FISIK -->
+            <section class="card card-pad">
+              <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.9rem">
+                <span style="width:30px;height:30px;border-radius:9px;background:#EAF1FE;color:#1D4ED8;display:inline-flex;align-items:center;justify-content:center">${MC.icon('activity', 15)}</span>
+                <div><div class="section-title">2. Data Fisik Klinis</div><p class="hint">Dipakai untuk menghitung dosis obat.</p></div>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.7rem;align-items:end">
+                <div>
+                  <label class="label" for="f-blood">Golongan darah</label>
+                  <select id="f-blood" class="select">
+                    ${['', 'A', 'B', 'AB', 'O', 'UNKNOWN']
+                        .map((b) => `<option value="${b}" ${(p.bloodType || '') === b ? 'selected' : ''}>${b === '' ? 'Pilih...' : b === 'UNKNOWN' ? 'Tidak tahu' : b}</option>`)
+                        .join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="label" for="f-weight">Berat badan (kg)</label>
+                  <input id="f-weight" class="input" type="number" step="0.1" min="1" max="300" value="${p.weight || ''}" placeholder="68.5">
+                </div>
+                <div>
+                  <label class="label" for="f-height">Tinggi badan (cm)</label>
+                  <input id="f-height" class="input" type="number" step="0.1" min="30" max="250" value="${p.height || ''}" placeholder="172">
+                </div>
+                <div>
+                  <div class="label">BMI otomatis</div>
+                  <div class="card-flat" style="padding:.6rem .8rem;display:flex;align-items:center;gap:.5rem;min-height:45px">
+                    <span id="bmiValue" style="font-size:.95rem;font-weight:800;color:var(--mc-ink)">${bmi ? bmi.value : '—'}</span>
+                    <span id="bmiLabel" class="badge ${bmi ? 'badge-teal' : 'badge-gray'}">${bmi ? bmi.label : 'isi data'}</span>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- KESELAMATAN -->
+            <section class="card card-pad" style="border-color:#F6E3BD;background:#FFFDF9">
+              <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.9rem">
+                <span style="width:30px;height:30px;border-radius:9px;background:#FDF2E0;color:#A9640F;display:inline-flex;align-items:center;justify-content:center">${MC.icon('shield-alert', 15)}</span>
+                <div><div class="section-title">3. Keselamatan Obat &amp; Kontraindikasi</div><p class="hint">Wajib diisi — mencegah reaksi alergi &amp; kontraindikasi.</p></div>
+              </div>
+
+              <div style="display:grid;gap:.55rem;margin-bottom:.8rem">
+                <span class="label">Riwayat alergi obat</span>
+                <label class="chip" style="width:fit-content" id="noAllergyChip">
+                  <input type="checkbox" id="f-noallergy" class="checkbox" style="margin:0" ${/tidak ada|none|tidak memiliki/i.test(p.allergies || '') ? 'checked' : ''}>
+                  Saya TIDAK memiliki riwayat alergi obat
+                </label>
+                <input id="f-allergies" class="input" placeholder="Contoh: Penisilin / Amoxicillin, NSAID" value="${/tidak ada|none|tidak memiliki/i.test(p.allergies || '') ? '' : MC.escape(p.allergies || '')}" ${/tidak ada|none|tidak memiliki/i.test(p.allergies || '') ? 'disabled' : ''}>
+              </div>
+
+              <div>
+                <label class="label" for="f-chronic">Riwayat penyakit bawaan / kronis</label>
+                <textarea id="f-chronic" class="textarea" placeholder="Contoh: Gastritis ringan, hipertensi terkontrol. Tulis 'Tidak ada' bila tidak ada." style="min-height:74px">${MC.escape(p.chronic || '')}</textarea>
+              </div>
+            </section>
+
+            <div style="display:flex;gap:.55rem;justify-content:flex-end;flex-wrap:wrap">
+              <button type="button" class="btn btn-outline" onclick="render()">Batal</button>
+              <button type="submit" class="btn btn-primary btn-lg">${MC.icon('save', 15)} Simpan Profil Rekam Medis</button>
+            </div>
+          </form>
+
+          <!-- KEAMANAN AKUN -->
+          <section class="card card-pad">
+            <div class="section-title" style="margin-bottom:.7rem">Keamanan Akun</div>
+            <form onsubmit="changePassword(event)" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.6rem;align-items:end">
+              <div>
+                <label class="label" for="pw-old">Kata sandi lama</label>
+                <input id="pw-old" class="input" type="password" autocomplete="current-password" required>
+              </div>
+              <div>
+                <label class="label" for="pw-new">Kata sandi baru</label>
+                <input id="pw-new" class="input" type="password" autocomplete="new-password" placeholder="Min. 8 karakter" required>
+              </div>
+              <div>
+                <button class="btn btn-outline btn-block">${MC.icon('key-round', 14)} Ubah Sandi</button>
+              </div>
+            </form>
+          </section>
+        </div>`;
+
+        /* interactions */
+        const noAllergy = document.getElementById('f-noallergy');
+        const allergyInput = document.getElementById('f-allergies');
+        noAllergy.addEventListener('change', () => {
+            allergyInput.disabled = noAllergy.checked;
+            if (noAllergy.checked) allergyInput.value = '';
+        });
+
+        const w = document.getElementById('f-weight');
+        const h = document.getElementById('f-height');
+        const recalc = () => {
+            const b = MC.bmi(w.value, h.value);
+            document.getElementById('bmiValue').textContent = b ? b.value : '—';
+            const lbl = document.getElementById('bmiLabel');
+            lbl.textContent = b ? b.label : 'isi data';
+            lbl.className = 'badge ' + (b ? 'badge-teal' : 'badge-gray');
+        };
+        w.addEventListener('input', recalc);
+        h.addEventListener('input', recalc);
+
+        MC.refreshIcons();
+    }
+
+    function saveProfile(e) {
+        e.preventDefault();
+        const noAllergy = document.getElementById('f-noallergy').checked;
+        const allergies = noAllergy ? 'Tidak ada' : document.getElementById('f-allergies').value.trim();
+        const nik = document.getElementById('f-nik').value.trim();
+
+        if (nik && !/^\d{16}$/.test(nik)) {
+            MC.toast('NIK harus tepat 16 digit angka.', 'error');
+            document.getElementById('f-nik').classList.add('field-error');
+            return;
+        }
+        if (!noAllergy && !allergies) {
+            MC.toast('Centang "tidak memiliki alergi" atau isi jenis alergi obat.', 'error');
+            return;
+        }
+
+        const data = MC.db.data;
+        const u = data.users.find((x) => x.id === user.id);
+        u.fullName = document.getElementById('f-name').value.trim() || u.fullName;
+        u.phone = document.getElementById('f-phone').value.trim();
+
+        const weight = parseFloat(document.getElementById('f-weight').value) || 0;
+        const height = parseFloat(document.getElementById('f-height').value) || 0;
+        const blood = document.getElementById('f-blood').value || 'UNKNOWN';
+
+        u.patient = {
+            nik,
+            dob: document.getElementById('f-dob').value,
+            gender: document.getElementById('f-gender').value,
+            bloodType: blood || 'UNKNOWN',
+            weight,
+            height,
+            allergies,
+            chronic: document.getElementById('f-chronic').value.trim(),
+            address: document.getElementById('f-address').value.trim(),
+            profileCompleted: false,
+        };
+
+        const comp = MC.profileCompleteness(u);
+        u.patient.profileCompleted = comp.complete;
+        MC.store.write(data);
+        MC.db.log(u.fullName, 'UPDATE_PROFILE', comp.complete ? 'Rekam medis dilengkapi 100%.' : `Rekam medis diperbarui (${comp.percent}%).`, 'info');
+
+        if (comp.complete) {
+            MC.toast('Rekam medis lengkap. Anda dapat memulai konsultasi.', 'success');
+        } else {
+            MC.toast(`Tersimpan. Masih kurang: ${comp.missing.join(', ')}.`, 'warn');
+        }
+
+        render();
+        setTimeout(() => {
+            const banner = document.querySelector('#pageContent > div');
+            if (banner) banner.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 100);
+    }
+
+    function changePassword(e) {
+        e.preventDefault();
+        const oldP = document.getElementById('pw-old').value;
+        const newP = document.getElementById('pw-new').value;
+        const res = MC.auth.updatePassword(user.id, oldP, newP);
+        if (!res.ok) return MC.toast(res.message, 'error');
+        MC.toast('Kata sandi berhasil diubah.', 'success');
+        document.getElementById('pw-old').value = '';
+        document.getElementById('pw-new').value = '';
+    }
+
+    render();
+</script>
+</body>
+</html>

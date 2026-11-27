@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ringkasan Sistem — Admin Medicare Consult</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/theme.css">
+    <link rel="stylesheet" href="assets/css/rx.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+<script src="assets/js/db.js"></script>
+<script src="assets/js/auth.js"></script>
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/rx.js"></script>
+<script src="assets/js/admin.js"></script>
+<script src="assets/js/shell.js"></script>
+<script>
+    const ctx = MC.mountShell({ role: 'admin', active: 'admin', title: 'Ringkasan Sistem', eyebrow: 'Administrator' });
+    const user = ctx.user;
+
+    function render() {
+        const data = MC.db.data;
+        const st = MC.db.sessionStats();
+        const sessions = data.sessions;
+        const rxs = data.prescriptions;
+        const users = data.users;
+
+        const last7 = [0, 0, 0, 0, 0, 0, 0];
+        sessions.forEach((s) => {
+            const days = Math.floor((Date.now() - new Date(s.createdAt)) / 864e5);
+            if (days >= 0 && days < 7) last7[6 - days]++;
+        });
+
+        const specCount = data.specializations.map((sp) => ({
+            label: sp.short || sp.name,
+            value: sessions.filter((s) => {
+                const d = MC.db.doctorById(s.doctorId);
+                return d && d.specId === sp.id;
+            }).length,
+        }));
+
+        const recent = sessions.slice(0, 6);
+
+        ctx.content.innerHTML = `
+        <div class="fade-up" style="display:grid;gap:1rem">
+
+          <section class="card" style="overflow:hidden;border:0;background:linear-gradient(120deg,#112320,#0A3B36 55%,#0D6E65);position:relative">
+            <div style="position:absolute;inset:0;background:radial-gradient(circle at 88% -20%,rgba(209,236,230,.28),transparent 60%)"></div>
+            <div style="position:relative;padding:1.3rem;color:#fff;display:flex;gap:1rem;flex-wrap:wrap;align-items:center">
+              <div style="flex:1;min-width:230px">
+                <div style="display:inline-flex;align-items:center;gap:.4rem;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:.22rem .6rem;margin-bottom:.6rem">
+                  <span style="width:5px;height:5px;border-radius:999px;background:#8CF0C0"></span>
+                  <span style="font-size:.6rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase">Kontrol Penuh Sistem</span>
+                </div>
+                <h2 style="font-size:1.34rem;font-weight:800;letter-spacing:-.03em;line-height:1.2">Selamat datang, ${MC.escape(user.fullName.split(' ')[0])}</h2>
+                <p style="font-size:.77rem;color:rgba(255,255,255,.8);margin-top:.35rem;line-height:1.55;max-width:470px">
+                  Pantau volume konsultasi, kelola pengguna &amp; tenaga medis, jaga mutu katalog obat, dan audit kepatuhan klinis dari satu tempat.
+                </p>
+                <div style="display:flex;gap:.45rem;margin-top:.85rem;flex-wrap:wrap">
+                  <a href="admin-users.html" class="btn btn-lg" style="background:#fff;color:var(--mc-primary)">${MC.icon('users', 15)} Kelola Pengguna</a>
+                  <a href="admin-audit.html" class="btn btn-lg" style="background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.26)">${MC.icon('shield-check', 15)} Audit Log</a>
+                </div>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem">
+                ${[
+                    ['Total sesi', st.total],
+                    ['Sesi hari ini', st.today],
+                    ['Rujukan darurat', st.emergency],
+                    ['Resep terbit', st.prescriptions],
+                ]
+                    .map(
+                        ([k, v]) => `<div style="background:rgba(255,255,255,.11);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:.55rem .75rem;min-width:98px">
+                      <div style="font-size:1.12rem;font-weight:800">${v}</div>
+                      <div style="font-size:.58rem;color:rgba(255,255,255,.78);font-weight:600">${k}</div>
+                    </div>`
+                    )
+                    .join('')}
+              </div>
+            </div>
+          </section>
+
+          <section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:.7rem">
+            ${MC.admin.statCard('users', 'Total pengguna', users.length, `${users.filter((u) => u.role === 'patient').length} pasien`, 'teal')}
+            ${MC.admin.statCard('stethoscope', 'Tenaga medis', data.doctors.length, `${data.doctors.filter((d) => d.active).length} online`, 'green')}
+            ${MC.admin.statCard('inbox', 'Sesi aktif', st.triage + st.chat, 'triage + chat', 'blue')}
+            ${MC.admin.statCard('siren', 'Red flag', st.emergency, 'perlu telaah', 'red')}
+            ${MC.admin.statCard('pill', 'Katalog obat', st.medicines, `${data.medicines.filter((m) => m.active).length} aktif`, 'violet')}
+          </section>
+
+          <section style="display:grid;grid-template-columns:1.5fr 1fr;gap:.9rem" class="adm-grid">
+            <div class="card card-pad">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.4rem">
+                <div><div class="section-title">Tren Konsultasi</div><p class="hint" style="margin-top:.1rem">7 hari terakhir</p></div>
+                <span class="badge badge-teal">${last7.reduce((a, b) => a + b, 0)} sesi</span>
+              </div>
+              ${MC.sparkline(last7, { id: 'admtrend', color: '#0D6E65', height: 110 })}
+              <div style="display:flex;justify-content:space-between;font-size:.6rem;color:var(--mc-muted);margin-top:.4rem">
+                ${['6h', '5h', '4h', '3h', '2h', '1h', 'Kini'].map((d) => `<span>${d}</span>`).join('')}
+              </div>
+            </div>
+
+            <div class="card card-pad">
+              <div class="section-title" style="margin-bottom:.7rem">Distribusi Status Sesi</div>
+              ${MC.donut(
+                  [
+                      { label: 'Selesai', value: st.completed, color: '#0D6E65' },
+                      { label: 'Aktif/Triage', value: st.triage + st.chat, color: '#2FA394' },
+                      { label: 'Darurat', value: st.emergency, color: '#D93B3B' },
+                      { label: 'Batal', value: st.cancelled, color: '#CFDDD9' },
+                  ],
+                  { label: 'SESI', size: 124 }
+              )}
+            </div>
+          </section>
+
+          <section style="display:grid;grid-template-columns:1fr 1fr;gap:.9rem" class="adm-grid2">
+            <div class="card card-pad">
+              <div class="section-title" style="margin-bottom:.7rem">Rujukan per Spesialisasi</div>
+              ${MC.bars(specCount, { suffix: ' sesi' })}
+            </div>
+
+            <div class="card" style="overflow:hidden">
+              <div style="padding:.95rem 1.1rem;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--mc-line)">
+                <div class="section-title">Aktivitas Terbaru</div>
+                <a href="admin-audit.html" class="btn btn-ghost btn-sm">Audit ${MC.icon('arrow-right', 13)}</a>
+              </div>
+              ${data.auditLogs
+                  .slice(0, 6)
+                  .map(
+                      (l) => `<div style="padding:.6rem 1.1rem;border-bottom:1px solid #F3F7F6;display:flex;gap:.5rem;align-items:flex-start">
+                    <span style="flex-shrink:0;margin-top:.1rem">${MC.admin.logLevelBadge(l.level)}</span>
+                    <div style="min-width:0;flex:1">
+                      <div style="font-size:.72rem;font-weight:700;color:var(--mc-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${MC.escape(l.action)}</div>
+                      <div style="font-size:.65rem;color:var(--mc-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${MC.escape(l.detail)}</div>
+                    </div>
+                    <span style="font-size:.6rem;color:var(--mc-muted);flex-shrink:0">${MC.relTime(l.at)}</span>
+                  </div>`
+                  )
+                  .join('')}
+            </div>
+          </section>
+
+          <section class="card" style="overflow:hidden">
+            <div style="padding:.95rem 1.1rem;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--mc-line)">
+              <div><div class="section-title">Sesi Konsultasi Terbaru</div><p class="hint" style="margin-top:.1rem">Pantau kualitas percakapan dan keputusan klinis</p></div>
+              <a href="admin-audit.html?tab=sessions" class="btn btn-ghost btn-sm">Semua ${MC.icon('arrow-right', 13)}</a>
+            </div>
+            <div class="table-wrap">
+              <table class="table">
+                <thead><tr><th>Kode Sesi</th><th>Pasien</th><th>Dokter</th><th>Keluhan</th><th>Status</th><th>Waktu</th><th></th></tr></thead>
+                <tbody>
+                  ${recent
+                      .map(
+                          (s) => `<tr>
+                        <td class="cell-main" style="font-size:.71rem">${MC.escape(s.code)}</td>
+                        <td>${MC.escape(s.patientName)}</td>
+                        <td style="font-size:.72rem">${MC.escape(s.doctorName)}</td>
+                        <td style="max-width:230px"><div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.72rem">${MC.escape(s.complaint)}</div></td>
+                        <td>${MC.badgeFor(s.status)}</td>
+                        <td style="font-size:.68rem">${MC.relTime(s.createdAt)}</td>
+                        <td><button class="btn btn-outline btn-sm" onclick="auditSession('${s.id}')">Telaah</button></td>
+                      </tr>`
+                      )
+                      .join('')}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>`;
+
+        const css = document.createElement('style');
+        css.textContent = '@media(max-width:900px){.adm-grid,.adm-grid2{grid-template-columns:1fr!important}}';
+        document.head.appendChild(css);
+        MC.refreshIcons();
+    }
+
+    function auditSession(id) {
+        const s = MC.db.data.sessions.find((x) => x.id === id);
+        if (!s) return;
+        const pat = MC.db.userById(s.patientId);
+        const p = (pat && pat.patient) || {};
+        const dx = MC.db.diagnosisBySession(s.id);
+        const rx = MC.db.prescriptionBySession(s.id);
+        MC.modal({
+            size: 'wide',
+            eyebrow: 'Telaah Sesi',
+            title: s.code + ' • ' + s.patientName,
+            subtitle: s.doctorName + ' • ' + MC.fmtDateTime(s.createdAt),
+            body: `
+              <div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.8rem">
+                ${MC.badgeFor(s.status)} ${s.redFlag ? '<span class="badge badge-red">Red Flag</span>' : ''}
+                <span class="badge badge-gray">Alergi: ${MC.escape(p.allergies || '—')}</span>
+              </div>
+              <div style="background:#F8FBFA;border:1px solid var(--mc-line);border-radius:12px;padding:.7rem .8rem;margin-bottom:.8rem">
+                <div style="font-size:.58rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mc-muted)">Keluhan</div>
+                <p style="font-size:.76rem;color:var(--mc-body);line-height:1.55;margin-top:.15rem">${MC.escape(s.complaint)}</p>
+              </div>
+              ${dx ? `<div style="background:#F4FBF9;border:1px solid #CFE9E2;border-radius:12px;padding:.7rem .8rem;margin-bottom:.8rem">
+                <div style="font-size:.58rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mc-primary)">Diagnosis</div>
+                <div style="font-size:.8rem;font-weight:800;color:var(--mc-ink);margin-top:.15rem">${MC.escape(dx.primary)} <span style="font-weight:600;color:var(--mc-muted);font-size:.68rem">(${MC.escape(dx.icd10 || '—')})</span></div>
+                <p style="font-size:.7rem;color:var(--mc-body);margin-top:.25rem;line-height:1.5">${MC.escape(dx.advice)}</p>
+              </div>` : ''}
+              <div style="font-size:.58rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mc-muted);margin-bottom:.35rem">Transkrip (${s.messages.length})</div>
+              <div class="scroll-thin" style="max-height:230px;overflow-y:auto;border:1px solid var(--mc-line);border-radius:12px;padding:.6rem;background:#FBFDFC">
+                ${s.messages
+                    .map(
+                        (m) => `<div style="margin-bottom:.45rem;font-size:.7rem;line-height:1.5">
+                      <b style="color:${m.sender === 'patient' ? 'var(--mc-primary)' : m.sender === 'system' ? '#A9640F' : 'var(--mc-ink)'}">${m.sender === 'patient' ? 'Pasien' : m.sender === 'system' ? 'Sistem' : s.doctorName}</b>
+                      <span style="color:var(--mc-muted);font-size:.6rem"> • ${MC.fmtTime(m.at)}</span><br>
+                      <span style="color:var(--mc-body)">${MC.escape(m.text)}</span>
+                    </div>`
+                    )
+                    .join('')}
+              </div>`,
+            footer: `${rx ? `<button class="btn btn-primary" onclick="MC.rx.show(MC.db.data.prescriptions.find(r=>r.id==='${rx.id}'),{actor:'${MC.escape(user.fullName)}'})">${MC.icon('file-text', 14)} Lihat Resep</button>` : ''}
+              <button class="btn btn-outline" data-close>Tutup</button>`,
+        });
+        MC.refreshIcons();
+    }
+
+    render();
+</script>
+</body>
+</html>

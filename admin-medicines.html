@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Katalog Obat — Admin Medicare Consult</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/theme.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+<script src="assets/js/db.js"></script>
+<script src="assets/js/auth.js"></script>
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/admin.js"></script>
+<script src="assets/js/shell.js"></script>
+<script>
+    const ctx = MC.mountShell({ role: 'admin', active: 'admin-medicines', title: 'Katalog Obat', eyebrow: 'Administrator' });
+    const admin = ctx.user;
+    let classFilter = 'all';
+    let query = '';
+
+    function list() {
+        return MC.db.data.medicines.filter((m) => {
+            if (classFilter !== 'all' && m.className !== classFilter) return false;
+            if (query) {
+                const hay = (m.name + ' ' + m.generic + ' ' + m.code).toLowerCase();
+                if (hay.indexOf(query.toLowerCase()) === -1) return false;
+            }
+            return true;
+        });
+    }
+
+    function usedCount(id) {
+        return MC.db.data.prescriptions.reduce((n, rx) => n + rx.items.filter((i) => i.medicineId === id).length, 0);
+    }
+
+    function render() {
+        const data = MC.db.data;
+        const meds = list();
+        const all = data.medicines;
+
+        ctx.content.innerHTML = `
+        <div class="fade-up" style="display:grid;gap:1rem">
+          <div style="display:flex;gap:.6rem;justify-content:space-between;align-items:flex-start;flex-wrap:wrap">
+            <div>
+              <h2 style="font-size:1.2rem;font-weight:800;letter-spacing:-.03em">Formularium obat</h2>
+              <p class="hint" style="margin-top:.2rem">Obat yang boleh diresepkan sistem. Kelas obat dibatasi pada bebas &amp; bebas terbatas.</p>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="addMedicine()">${MC.icon('plus', 14)} Tambah Obat</button>
+          </div>
+
+          <section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.7rem">
+            ${MC.admin.statCard('pill', 'Total obat', all.length, `${all.filter((m) => m.active).length} aktif`, 'teal')}
+            ${MC.admin.statCard('package', 'Bebas / suplemen', all.filter((m) => m.className === 'BEBAS_HIJAU' || m.className === 'SUPLEMEN').length, 'tanpa resep keras', 'green')}
+            ${MC.admin.statCard('clipboard-check', 'Bebas terbatas', all.filter((m) => m.className === 'BEBAS_TERBATAS_BIRU').length, 'perlu edukasi', 'blue')}
+            ${MC.admin.statCard('file-text', 'Total item diresepkan', all.reduce((n, m) => n + usedCount(m.id), 0), 'semua resep', 'amber')}
+          </section>
+
+          <div class="card card-pad" style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:center">
+            <div style="display:flex;gap:.25rem;background:#F1F6F5;border-radius:999px;padding:.25rem;overflow-x:auto" class="scroll-thin">
+              ${[
+                  ['all', 'Semua'],
+                  ['BEBAS_HIJAU', 'Bebas'],
+                  ['BEBAS_TERBATAS_BIRU', 'Bebas Terbatas'],
+                  ['SUPLEMEN', 'Suplemen'],
+              ]
+                  .map(([k, l]) => `<button class="tab-btn ${classFilter === k ? 'active' : ''}" onclick="setClass('${k}')">${l}</button>`)
+                  .join('')}
+            </div>
+            ${MC.admin.searchInput('medSearch', 'Cari nama, generik, atau kode...', query)}
+          </div>
+
+          ${
+              meds.length
+                  ? `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:.8rem">${meds.map(card).join('')}</div>`
+                  : `<div class="card">${MC.emptyState('pill', 'Obat tidak ditemukan', 'Ubah filter kelas atau kata kunci pencarian.')}</div>`
+          }
+        </div>`;
+
+        const inp = document.getElementById('medSearch');
+        inp.addEventListener('input', (e) => {
+            query = e.target.value;
+            render();
+            const i2 = document.getElementById('medSearch');
+            i2.focus();
+            i2.setSelectionRange(query.length, query.length);
+        });
+        MC.refreshIcons();
+    }
+
+    function card(m) {
+        const used = usedCount(m.id);
+        return `<div class="card" style="overflow:hidden;display:flex;flex-direction:column;${m.active ? '' : 'opacity:.72'}">
+          <div style="padding:.85rem 1rem;border-bottom:1px solid var(--mc-line);display:flex;gap:.55rem;align-items:flex-start;background:linear-gradient(160deg,#F8FCFB,#fff)">
+            <span style="width:36px;height:36px;border-radius:11px;background:var(--mc-primary-light);color:var(--mc-primary);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0">${MC.icon('pill', 17)}</span>
+            <div style="flex:1;min-width:0">
+              <div style="font-size:.81rem;font-weight:800;color:var(--mc-ink);line-height:1.3">${MC.escape(m.name)}</div>
+              <div style="font-size:.64rem;color:var(--mc-muted);margin-top:.1rem">${MC.escape(m.code)} • ${MC.escape(m.form)}</div>
+            </div>
+            ${MC.badgeFor(m.className)}
+          </div>
+          <div style="padding:.8rem 1rem;display:grid;gap:.4rem;flex:1">
+            <div><div style="font-size:.58rem;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--mc-muted)">Generik</div><div style="font-size:.73rem;color:var(--mc-ink);font-weight:700">${MC.escape(m.generic)}</div></div>
+            <div><div style="font-size:.58rem;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--mc-muted)">Indikasi</div><p style="font-size:.71rem;color:var(--mc-body);line-height:1.5">${MC.escape(m.indications)}</p></div>
+            <div><div style="font-size:.58rem;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#B92C2C">Kontraindikasi</div><p style="font-size:.71rem;color:#8A4141;line-height:1.5">${MC.escape(m.contraindications)}</p></div>
+            ${(m.allergyTags || []).length ? `<div><div style="font-size:.58rem;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--mc-muted)">Tag alergi</div><div style="display:flex;gap:.25rem;flex-wrap:wrap;margin-top:.15rem">${m.allergyTags
+                .map((t) => `<span style="font-size:.6rem;background:#FDECEC;color:#B92C2C;border-radius:6px;padding:.1rem .38rem;font-weight:700">${MC.escape(t)}</span>`)
+                .join('')}</div></div>` : ''}
+          </div>
+          <div style="padding:.6rem 1rem .8rem;border-top:1px solid #F2F6F5;display:flex;gap:.3rem;align-items:center;flex-wrap:wrap">
+            <span class="badge badge-gray">${used}× diresepkan</span>
+            <span class="badge ${m.active ? 'badge-green' : 'badge-gray'}">${m.active ? 'Aktif' : 'Nonaktif'}</span>
+            <button class="btn btn-ghost btn-sm" style="margin-left:auto" onclick="editMedicine('${m.id}')">${MC.icon('pencil', 13)} Edit</button>
+            <button class="btn btn-ghost btn-sm" onclick="toggleMedicine('${m.id}')" title="${m.active ? 'Nonaktifkan' : 'Aktifkan'}">${MC.icon(m.active ? 'eye-off' : 'eye', 13)}</button>
+          </div>
+        </div>`;
+    }
+
+    function medForm(m) {
+        const classes = [
+            ['BEBAS_HIJAU', 'Obat Bebas'],
+            ['BEBAS_TERBATAS_BIRU', 'Bebas Terbatas'],
+            ['SUPLEMEN', 'Suplemen'],
+        ];
+        const forms = ['TABLET', 'KAPSUL', 'SIRUP', 'SALEP', 'TETES'];
+        return `
+          <div style="display:grid;gap:.7rem">
+            <div><label class="label">Nama dagang &amp; kekuatan</label><input id="m-name" class="input" value="${MC.escape(m ? m.name : '')}" placeholder="Paracetamol 500 mg"></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem" class="med-grid">
+              <div><label class="label">Zat aktif / generik</label><input id="m-generic" class="input" value="${MC.escape(m ? m.generic : '')}"></div>
+              <div><label class="label">Kode obat</label><input id="m-code" class="input" value="${MC.escape(m ? m.code : '')}" placeholder="MED-XXX-00"></div>
+              <div><label class="label">Bentuk sediaan</label><select id="m-form" class="select">${forms
+                  .map((f) => `<option value="${f}" ${m && m.form === f ? 'selected' : ''}>${f}</option>`)
+                  .join('')}</select></div>
+              <div><label class="label">Kelas obat</label><select id="m-class" class="select">${classes
+                  .map(([v, l]) => `<option value="${v}" ${m && m.className === v ? 'selected' : ''}>${l}</option>`)
+                  .join('')}</select></div>
+            </div>
+            <div><label class="label">Indikasi</label><textarea id="m-ind" class="textarea" style="min-height:66px">${MC.escape(m ? m.indications : '')}</textarea></div>
+            <div><label class="label">Kontraindikasi</label><textarea id="m-contra" class="textarea" style="min-height:60px">${MC.escape(m ? m.contraindications : '')}</textarea></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem" class="med-grid">
+              <div><label class="label">Dosis standar</label><input id="m-dose" class="input" value="${MC.escape(m ? m.dosage : '')}" placeholder="3 x 1 tablet sehari"></div>
+              <div><label class="label">Tag alergi (koma)</label><input id="m-tags" class="input" value="${MC.escape(m ? (m.allergyTags || []).join(', ') : '')}" placeholder="penisilin, nsaid"></div>
+            </div>
+            <p class="hint">Tag alergi dipakai mesin resep untuk mencegah obat bertabrakan dengan riwayat alergi pasien.</p>
+          </div>`;
+    }
+
+    function readForm(api) {
+        return {
+            name: api.$('#m-name').value.trim(),
+            generic: api.$('#m-generic').value.trim(),
+            code: api.$('#m-code').value.trim() || 'MED-' + Math.random().toString(36).slice(2, 7).toUpperCase(),
+            form: api.$('#m-form').value,
+            className: api.$('#m-class').value,
+            indications: api.$('#m-ind').value.trim(),
+            contraindications: api.$('#m-contra').value.trim(),
+            dosage: api.$('#m-dose').value.trim(),
+            allergyTags: api
+                .$('#m-tags')
+                .value.split(',')
+                .map((s) => s.trim().toLowerCase())
+                .filter(Boolean),
+        };
+    }
+
+    function addMedicine() {
+        const m = MC.modal({
+            size: 'wide',
+            eyebrow: 'Formularium',
+            title: 'Tambah obat',
+            body: medForm(null),
+            footer: `<button class="btn btn-outline" data-close>Batal</button><button class="btn btn-primary" id="m-save">${MC.icon('save', 14)} Simpan</button>`,
+        });
+        m.$('#m-save').addEventListener('click', () => {
+            const payload = readForm(m);
+            if (payload.name.length < 3) return MC.toast('Nama obat minimal 3 karakter.', 'error');
+            const db = MC.db.data;
+            db.medicines.push(Object.assign({ id: MC.uid('med'), active: true }, payload));
+            MC.store.write(db);
+            MC.db.log(admin.fullName, 'CREATE_MEDICINE', `${payload.name} ditambahkan ke katalog.`, 'success');
+            m.close();
+            MC.toast('Obat ditambahkan.', 'success');
+            render();
+        });
+        MC.refreshIcons();
+        styleGrid();
+    }
+
+    function editMedicine(id) {
+        const med = MC.db.data.medicines.find((x) => x.id === id);
+        if (!med) return;
+        const m = MC.modal({
+            size: 'wide',
+            eyebrow: 'Formularium',
+            title: med.name,
+            subtitle: med.code,
+            body: medForm(med),
+            footer: `<button class="btn btn-outline" data-close>Batal</button><button class="btn btn-primary" id="m-save">${MC.icon('save', 14)} Simpan</button>`,
+        });
+        m.$('#m-save').addEventListener('click', () => {
+            const payload = readForm(m);
+            if (payload.name.length < 3) return MC.toast('Nama obat minimal 3 karakter.', 'error');
+            const db = MC.db.data;
+            Object.assign(db.medicines.find((x) => x.id === id), payload);
+            MC.store.write(db);
+            MC.db.log(admin.fullName, 'UPDATE_MEDICINE', `${payload.name} diperbarui.`, 'info');
+            m.close();
+            MC.toast('Obat diperbarui.', 'success');
+            render();
+        });
+        MC.refreshIcons();
+        styleGrid();
+    }
+
+    function styleGrid() {
+        const st = document.createElement('style');
+        st.textContent = '@media(max-width:560px){.med-grid{grid-template-columns:1fr!important}}';
+        document.head.appendChild(st);
+    }
+
+    function toggleMedicine(id) {
+        const db = MC.db.data;
+        const med = db.medicines.find((x) => x.id === id);
+        if (!med) return;
+        med.active = !med.active;
+        MC.store.write(db);
+        MC.db.log(admin.fullName, med.active ? 'ACTIVATE_MEDICINE' : 'DEACTIVATE_MEDICINE', `${med.name} ${med.active ? 'diaktifkan' : 'dinonaktifkan'}.`, med.active ? 'success' : 'warn');
+        MC.toast(`${med.name} ${med.active ? 'diaktifkan' : 'dinonaktifkan dari resep'}.`, 'success');
+        render();
+    }
+
+    function setClass(v) {
+        classFilter = v;
+        render();
+    }
+
+    render();
+</script>
+</body>
+</html>
