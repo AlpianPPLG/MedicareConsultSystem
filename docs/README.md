@@ -1,4 +1,4 @@
-# 🏥 Carely — Modern Healthcare Landing Page Template
+# 🏥 Medicare — Modern Healthcare Landing Page Template
 > Dokumentasi Komprehensif Arsitektur UI/UX, Design System, & Implementasi HTML5 (Semester 1 Academic Edition)
 
 Selamat datang di repositori dokumentasi **Carely**. Repositori ini berisi cetak biru (blueprint) perancangan antarmuka landing page kesehatan modern berbasis referensi visual *Carely*.
