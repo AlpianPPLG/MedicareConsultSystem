@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Profil & Rekam Medis — Medicare Consult</title>
+    <title>Profil Saya — Medicare Consult</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="assets/css/theme.css">
@@ -15,12 +15,342 @@
 <script src="assets/js/ui.js"></script>
 <script src="assets/js/shell.js"></script>
 <script>
-    const ctx = MC.mountShell({ role: 'patient', active: 'profile', title: 'Profil & Rekam Medis', eyebrow: 'Ruang Pasien' });
+    const userRole = (MC.auth.user() || {}).role || 'patient';
+    const cfgByRole = {
+        patient: { title: 'Profil & Rekam Medis', eyebrow: 'Ruang Pasien' },
+        doctor: { title: 'Profil Dokter & Praktik', eyebrow: 'Praktik Dokter' },
+        admin: { title: 'Profil Administrator', eyebrow: 'Sistem Admin' },
+    };
+    const currentCfg = cfgByRole[userRole] || cfgByRole.patient;
+    document.title = currentCfg.title + ' — Medicare Consult';
+
+    const ctx = MC.mountShell({
+        roles: ['patient', 'doctor', 'admin'],
+        active: 'profile',
+        title: currentCfg.title,
+        eyebrow: currentCfg.eyebrow,
+    });
     let user = ctx.user;
     const welcome = new URLSearchParams(location.search).get('welcome');
 
     function render() {
         user = MC.db.userById(user.id);
+        if (user.role === 'doctor') return renderDoctorProfile();
+        if (user.role === 'admin') return renderAdminProfile();
+        return renderPatientProfile();
+    }
+
+    /* ================================================================ DOKTER */
+    function renderDoctorProfile() {
+        const data = MC.db.data;
+        const doc = MC.db.doctorById(user.doctorId) || data.doctors.find((d) => d.userId === user.id);
+        if (!doc) {
+            ctx.content.innerHTML = `<div class="card card-pad">${MC.emptyState('stethoscope', 'Data dokter tidak ditemukan', 'Akun dokter ini belum terhubung dengan data praktik.')}</div>`;
+            return;
+        }
+
+        const spec = MC.db.specById(doc.specId);
+        const allSessions = MC.db.sessionsByDoctor(doc.id);
+        const activeSessions = allSessions.filter((s) => s.status === 'IN_CHAT');
+        const doneSessions = allSessions.filter((s) => s.status === 'COMPLETED');
+        const prescriptions = MC.db.prescriptionsByDoctor(doc.id);
+        const specs = data.specializations;
+
+        ctx.content.innerHTML = `
+        <div class="fade-up" style="display:grid;gap:1rem;max-width:1000px;margin:0 auto">
+
+          <!-- HEADER CARD -->
+          <div class="card card-pad" style="display:flex;gap:1.1rem;align-items:center;flex-wrap:wrap;background:linear-gradient(135deg,#fff,#F7FBFA)">
+            <div style="position:relative">
+              ${MC.avatarHtml(doc.name, 60)}
+              <span style="position:absolute;bottom:0;right:0;width:14px;height:14px;border-radius:999px;background:${doc.active ? '#2FA394' : '#E8A33D'};border:2px solid #fff"></span>
+            </div>
+            <div style="flex:1;min-width:220px">
+              <div style="font-size:1.15rem;font-weight:800;letter-spacing:-.02em;color:var(--mc-ink)">${MC.escape(doc.name)}</div>
+              <div style="font-size:.76rem;color:var(--mc-muted);margin-top:.15rem">${MC.escape(spec ? spec.name : doc.title)} • SIP: <span style="font-weight:700;color:var(--mc-ink)">${MC.escape(doc.sip)}</span></div>
+              <div style="display:flex;align-items:center;gap:.45rem;margin-top:.45rem;flex-wrap:wrap">
+                <span class="badge badge-teal">Tenaga Medis</span>
+                <span class="badge ${doc.active ? 'badge-green' : 'badge-amber'}">${doc.active ? '● Praktik Aktif (Online)' : '● Jeda Praktik (Offline)'}</span>
+                <span class="badge badge-gray">${MC.escape(user.email)}</span>
+              </div>
+            </div>
+            <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+              <button type="button" class="btn ${doc.active ? 'btn-outline' : 'btn-primary'} btn-sm" onclick="toggleDoctorStatus()">
+                ${MC.icon(doc.active ? 'pause' : 'play', 14)} ${doc.active ? 'Jeda Praktik' : 'Aktifkan Praktik'}
+              </button>
+              <a href="doctor.html" class="btn btn-outline btn-sm">
+                ${MC.icon('layout-dashboard', 14)} Dashboard
+              </a>
+            </div>
+          </div>
+
+          <!-- STATS -->
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.75rem">
+            <div class="card card-pad" style="display:flex;gap:.7rem;align-items:center">
+              <span style="width:40px;height:40px;border-radius:12px;background:#FFF8EA;color:#A9640F;display:inline-flex;align-items:center;justify-content:center">${MC.icon('star', 20)}</span>
+              <div>
+                <div style="font-size:1.25rem;font-weight:800;color:var(--mc-ink);line-height:1.1">${doc.rating ? doc.rating.toFixed(1) : '4.9'}</div>
+                <div style="font-size:.66rem;color:var(--mc-muted)">Rating Pasien</div>
+              </div>
+            </div>
+            <div class="card card-pad" style="display:flex;gap:.7rem;align-items:center">
+              <span style="width:40px;height:40px;border-radius:12px;background:var(--mc-primary-light);color:var(--mc-primary);display:inline-flex;align-items:center;justify-content:center">${MC.icon('award', 20)}</span>
+              <div>
+                <div style="font-size:1.25rem;font-weight:800;color:var(--mc-ink);line-height:1.1">${doc.experience || 5} th</div>
+                <div style="font-size:.66rem;color:var(--mc-muted)">Pengalaman Praktik</div>
+              </div>
+            </div>
+            <div class="card card-pad" style="display:flex;gap:.7rem;align-items:center">
+              <span style="width:40px;height:40px;border-radius:12px;background:#EAF1FE;color:#1D4ED8;display:inline-flex;align-items:center;justify-content:center">${MC.icon('inbox', 20)}</span>
+              <div>
+                <div style="font-size:1.25rem;font-weight:800;color:var(--mc-ink);line-height:1.1">${allSessions.length}</div>
+                <div style="font-size:.66rem;color:var(--mc-muted)">Total Sesi Ditangani</div>
+              </div>
+            </div>
+            <div class="card card-pad" style="display:flex;gap:.7rem;align-items:center">
+              <span style="width:40px;height:40px;border-radius:12px;background:#E7F5EF;color:#0B6B4F;display:inline-flex;align-items:center;justify-content:center">${MC.icon('file-text', 20)}</span>
+              <div>
+                <div style="font-size:1.25rem;font-weight:800;color:var(--mc-ink);line-height:1.1">${prescriptions.length}</div>
+                <div style="font-size:.66rem;color:var(--mc-muted)">E-Resep Diterbitkan</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- FORM EDIT DOKTER -->
+          <form onsubmit="saveDoctorProfile(event)" style="display:grid;gap:1rem">
+            <section class="card card-pad">
+              <div style="display:flex;align-items:center;gap:.55rem;margin-bottom:.9rem">
+                <span style="width:32px;height:32px;border-radius:10px;background:var(--mc-primary-light);color:var(--mc-primary);display:inline-flex;align-items:center;justify-content:center">${MC.icon('id-card', 16)}</span>
+                <div>
+                  <div class="section-title">1. Data Pribadi &amp; Kontak Dokter</div>
+                  <p class="hint">Nama dan kontak resmi yang tampil pada tanda tangan e-resep dan ruang konsultasi.</p>
+                </div>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:.75rem">
+                <div>
+                  <label class="label" for="doc-name">Nama Lengkap &amp; Gelar</label>
+                  <input id="doc-name" class="input" value="${MC.escape(doc.name)}" required placeholder="dr. Nama, Sp.XX">
+                </div>
+                <div>
+                  <label class="label" for="doc-email">Email Dokter (Login)</label>
+                  <input id="doc-email" class="input" type="email" value="${MC.escape(user.email)}" required>
+                </div>
+                <div>
+                  <label class="label" for="doc-phone">No. WhatsApp / Telepon</label>
+                  <input id="doc-phone" class="input" value="${MC.escape(user.phone || '')}" placeholder="0812xxxxxxx">
+                </div>
+              </div>
+            </section>
+
+            <section class="card card-pad">
+              <div style="display:flex;align-items:center;gap:.55rem;margin-bottom:.9rem">
+                <span style="width:32px;height:32px;border-radius:10px;background:#EAF1FE;color:#1D4ED8;display:inline-flex;align-items:center;justify-content:center">${MC.icon('stethoscope', 16)}</span>
+                <div>
+                  <div class="section-title">2. Kualifikasi Klinis &amp; Jadwal Praktik</div>
+                  <p class="hint">Data izin praktik dan ketersediaan melayani pasien.</p>
+                </div>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.75rem">
+                <div>
+                  <label class="label" for="doc-sip">Nomor SIP (Surat Izin Praktik)</label>
+                  <input id="doc-sip" class="input" value="${MC.escape(doc.sip || '')}" placeholder="SIP.440/xxx/DU/2026" required>
+                </div>
+                <div>
+                  <label class="label" for="doc-spec">Spesialisasi</label>
+                  <select id="doc-spec" class="select">
+                    ${specs.map((s) => `<option value="${s.id}" ${s.id === doc.specId ? 'selected' : ''}>${MC.escape(s.name)}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="label" for="doc-exp">Pengalaman Praktik (Tahun)</label>
+                  <input id="doc-exp" class="input" type="number" min="0" max="60" value="${doc.experience || 0}">
+                </div>
+                <div style="grid-column:1/-1">
+                  <label class="label" for="doc-sched">Jadwal Praktik</label>
+                  <input id="doc-sched" class="input" value="${MC.escape(doc.schedule || '')}" placeholder="Contoh: Senin–Jumat, 09:00–14:00">
+                </div>
+                <div style="grid-column:1/-1">
+                  <label class="label" for="doc-about">Tentang Praktik &amp; Fokus Klinis</label>
+                  <textarea id="doc-about" class="textarea" style="min-height:90px" placeholder="Tuliskan fokus bidang klinis, pendekatan pasien, atau riwayat edukasi...">${MC.escape(doc.about || '')}</textarea>
+                </div>
+              </div>
+            </section>
+
+            <div style="display:flex;gap:.55rem;justify-content:flex-end;flex-wrap:wrap">
+              <button type="button" class="btn btn-outline" onclick="render()">Batal</button>
+              <button type="submit" class="btn btn-primary btn-lg">${MC.icon('save', 15)} Simpan Profil Dokter</button>
+            </div>
+          </form>
+
+          <!-- KEAMANAN AKUN -->
+          <section class="card card-pad">
+            <div class="section-title" style="margin-bottom:.7rem">Keamanan Akun &amp; Kata Sandi</div>
+            <form onsubmit="changePassword(event)" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.6rem;align-items:end">
+              <div>
+                <label class="label" for="pw-old">Kata sandi lama</label>
+                <input id="pw-old" class="input" type="password" autocomplete="current-password" required>
+              </div>
+              <div>
+                <label class="label" for="pw-new">Kata sandi baru</label>
+                <input id="pw-new" class="input" type="password" autocomplete="new-password" placeholder="Min. 8 karakter" required>
+              </div>
+              <div>
+                <button class="btn btn-outline btn-block">${MC.icon('key-round', 14)} Ubah Sandi</button>
+              </div>
+            </form>
+          </section>
+
+        </div>`;
+        MC.refreshIcons();
+    }
+
+    /* ================================================================ ADMIN */
+    function renderAdminProfile() {
+        const data = MC.db.data;
+        const allUsers = data.users;
+        const allDoctors = data.doctors;
+        const allSessions = data.sessions;
+
+        ctx.content.innerHTML = `
+        <div class="fade-up" style="display:grid;gap:1rem;max-width:1000px;margin:0 auto">
+
+          <!-- HEADER CARD -->
+          <div class="card card-pad" style="display:flex;gap:1.1rem;align-items:center;flex-wrap:wrap;background:linear-gradient(135deg,#fff,#F7FBFA)">
+            <div style="position:relative">
+              ${MC.avatarHtml(user.fullName, 60)}
+              <span style="position:absolute;bottom:0;right:0;width:14px;height:14px;border-radius:999px;background:#0D6E65;border:2px solid #fff"></span>
+            </div>
+            <div style="flex:1;min-width:220px">
+              <div style="font-size:1.15rem;font-weight:800;letter-spacing:-.02em;color:var(--mc-ink)">${MC.escape(user.fullName)}</div>
+              <div style="font-size:.76rem;color:var(--mc-muted);margin-top:.15rem">Administrator Sistem Utama • <span style="font-weight:700;color:var(--mc-ink)">${MC.escape(user.email)}</span></div>
+              <div style="display:flex;align-items:center;gap:.45rem;margin-top:.45rem;flex-wrap:wrap">
+                <span class="badge badge-teal">${MC.roleLabel[user.role]}</span>
+                <span class="badge badge-green">${MC.icon('shield-check', 12)} Hak Akses Penuh</span>
+                <span class="badge badge-blue">Status: Aktif</span>
+              </div>
+            </div>
+            <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+              <a href="admin.html" class="btn btn-outline btn-sm">
+                ${MC.icon('layout-dashboard', 14)} Dasbor Admin
+              </a>
+              <a href="admin-audit.html" class="btn btn-outline btn-sm">
+                ${MC.icon('shield', 14)} Log Audit
+              </a>
+            </div>
+          </div>
+
+          <!-- SYSTEM STATS -->
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.75rem">
+            <div class="card card-pad" style="display:flex;gap:.7rem;align-items:center">
+              <span style="width:40px;height:40px;border-radius:12px;background:var(--mc-primary-light);color:var(--mc-primary);display:inline-flex;align-items:center;justify-content:center">${MC.icon('users', 20)}</span>
+              <div>
+                <div style="font-size:1.25rem;font-weight:800;color:var(--mc-ink);line-height:1.1">${allUsers.length}</div>
+                <div style="font-size:.66rem;color:var(--mc-muted)">Pengguna Terdaftar</div>
+              </div>
+            </div>
+            <div class="card card-pad" style="display:flex;gap:.7rem;align-items:center">
+              <span style="width:40px;height:40px;border-radius:12px;background:#E7F5EF;color:#0B6B4F;display:inline-flex;align-items:center;justify-content:center">${MC.icon('stethoscope', 20)}</span>
+              <div>
+                <div style="font-size:1.25rem;font-weight:800;color:var(--mc-ink);line-height:1.1">${allDoctors.length}</div>
+                <div style="font-size:.66rem;color:var(--mc-muted)">Dokter (${allDoctors.filter((d) => d.active).length} Aktif)</div>
+              </div>
+            </div>
+            <div class="card card-pad" style="display:flex;gap:.7rem;align-items:center">
+              <span style="width:40px;height:40px;border-radius:12px;background:#EAF1FE;color:#1D4ED8;display:inline-flex;align-items:center;justify-content:center">${MC.icon('message-circle', 20)}</span>
+              <div>
+                <div style="font-size:1.25rem;font-weight:800;color:var(--mc-ink);line-height:1.1">${allSessions.length}</div>
+                <div style="font-size:.66rem;color:var(--mc-muted)">Sesi Konsultasi</div>
+              </div>
+            </div>
+            <div class="card card-pad" style="display:flex;gap:.7rem;align-items:center">
+              <span style="width:40px;height:40px;border-radius:12px;background:#FFF8EA;color:#A9640F;display:inline-flex;align-items:center;justify-content:center">${MC.icon('shield-alert', 20)}</span>
+              <div>
+                <div style="font-size:1.25rem;font-weight:800;color:var(--mc-ink);line-height:1.1">${data.auditLogs.length}</div>
+                <div style="font-size:.66rem;color:var(--mc-muted)">Aktivitas Diaudit</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- FORM EDIT ADMIN -->
+          <form onsubmit="saveAdminProfile(event)" style="display:grid;gap:1rem">
+            <section class="card card-pad">
+              <div style="display:flex;align-items:center;gap:.55rem;margin-bottom:.9rem">
+                <span style="width:32px;height:32px;border-radius:10px;background:var(--mc-primary-light);color:var(--mc-primary);display:inline-flex;align-items:center;justify-content:center">${MC.icon('user-cog', 16)}</span>
+                <div>
+                  <div class="section-title">1. Identitas Akun Administrator</div>
+                  <p class="hint">Data profil dan kontak akun pengelola sistem Medicare Consult.</p>
+                </div>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:.75rem">
+                <div>
+                  <label class="label" for="adm-name">Nama Lengkap</label>
+                  <input id="adm-name" class="input" value="${MC.escape(user.fullName)}" required>
+                </div>
+                <div>
+                  <label class="label" for="adm-email">Email Administrator (Login)</label>
+                  <input id="adm-email" class="input" type="email" value="${MC.escape(user.email)}" required>
+                </div>
+                <div>
+                  <label class="label" for="adm-phone">No. WhatsApp / Telepon</label>
+                  <input id="adm-phone" class="input" value="${MC.escape(user.phone || '')}" placeholder="0812xxxxxxx">
+                </div>
+              </div>
+            </section>
+
+            <section class="card card-pad" style="background:#FFFDF9;border-color:#F6E3BD">
+              <div style="display:flex;align-items:center;gap:.55rem;margin-bottom:.7rem">
+                <span style="width:32px;height:32px;border-radius:10px;background:#FDF2E0;color:#A9640F;display:inline-flex;align-items:center;justify-content:center">${MC.icon('shield-check', 16)}</span>
+                <div>
+                  <div class="section-title">2. Cakupan Wewenang Administratif</div>
+                  <p class="hint">Akun ini memiliki hak akses penuh terhadap seluruh modul sistem:</p>
+                </div>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.55rem;margin-top:.4rem">
+                <div style="padding:.5rem .7rem;border-radius:10px;background:#fff;border:1px solid #F6E3BD;font-size:.73rem;display:flex;align-items:center;gap:.45rem">
+                  <span style="color:#0B6B4F">${MC.icon('check', 13)}</span> Manajemen Pengguna &amp; Pasien
+                </div>
+                <div style="padding:.5rem .7rem;border-radius:10px;background:#fff;border:1px solid #F6E3BD;font-size:.73rem;display:flex;align-items:center;gap:.45rem">
+                  <span style="color:#0B6B4F">${MC.icon('check', 13)}</span> Verifikasi Dokter &amp; Nomor SIP
+                </div>
+                <div style="padding:.5rem .7rem;border-radius:10px;background:#fff;border:1px solid #F6E3BD;font-size:.73rem;display:flex;align-items:center;gap:.45rem">
+                  <span style="color:#0B6B4F">${MC.icon('check', 13)}</span> Katalog Obat &amp; Master Gejala
+                </div>
+                <div style="padding:.5rem .7rem;border-radius:10px;background:#fff;border:1px solid #F6E3BD;font-size:.73rem;display:flex;align-items:center;gap:.45rem">
+                  <span style="color:#0B6B4F">${MC.icon('check', 13)}</span> Audit Trail &amp; Keamanan Sesi
+                </div>
+              </div>
+            </section>
+
+            <div style="display:flex;gap:.55rem;justify-content:flex-end;flex-wrap:wrap">
+              <button type="button" class="btn btn-outline" onclick="render()">Batal</button>
+              <button type="submit" class="btn btn-primary btn-lg">${MC.icon('save', 15)} Simpan Profil Admin</button>
+            </div>
+          </form>
+
+          <!-- KEAMANAN AKUN -->
+          <section class="card card-pad">
+            <div class="section-title" style="margin-bottom:.7rem">Keamanan Akun &amp; Kata Sandi</div>
+            <form onsubmit="changePassword(event)" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.6rem;align-items:end">
+              <div>
+                <label class="label" for="pw-old">Kata sandi lama</label>
+                <input id="pw-old" class="input" type="password" autocomplete="current-password" required>
+              </div>
+              <div>
+                <label class="label" for="pw-new">Kata sandi baru</label>
+                <input id="pw-new" class="input" type="password" autocomplete="new-password" placeholder="Min. 8 karakter" required>
+              </div>
+              <div>
+                <button class="btn btn-outline btn-block">${MC.icon('key-round', 14)} Ubah Sandi</button>
+              </div>
+            </form>
+          </section>
+
+        </div>`;
+        MC.refreshIcons();
+    }
+
+    /* ================================================================ PASIEN */
+    function renderPatientProfile() {
         const p = user.patient || {};
         const comp = MC.profileCompleteness(user);
         const bmi = MC.bmi(p.weight, p.height);
@@ -49,7 +379,7 @@
             </div>
           </div>
 
-          <form id="profileForm" onsubmit="saveProfile(event)" style="display:grid;gap:1rem">
+          <form id="profileForm" onsubmit="savePatientProfile(event)" style="display:grid;gap:1rem">
             <!-- IDENTITAS -->
             <section class="card card-pad">
               <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.9rem">
@@ -172,27 +502,108 @@
         /* interactions */
         const noAllergy = document.getElementById('f-noallergy');
         const allergyInput = document.getElementById('f-allergies');
-        noAllergy.addEventListener('change', () => {
-            allergyInput.disabled = noAllergy.checked;
-            if (noAllergy.checked) allergyInput.value = '';
-        });
+        if (noAllergy && allergyInput) {
+            noAllergy.addEventListener('change', () => {
+                allergyInput.disabled = noAllergy.checked;
+                if (noAllergy.checked) allergyInput.value = '';
+            });
+        }
 
         const w = document.getElementById('f-weight');
         const h = document.getElementById('f-height');
-        const recalc = () => {
-            const b = MC.bmi(w.value, h.value);
-            document.getElementById('bmiValue').textContent = b ? b.value : '—';
-            const lbl = document.getElementById('bmiLabel');
-            lbl.textContent = b ? b.label : 'isi data';
-            lbl.className = 'badge ' + (b ? 'badge-teal' : 'badge-gray');
-        };
-        w.addEventListener('input', recalc);
-        h.addEventListener('input', recalc);
+        if (w && h) {
+            const recalc = () => {
+                const b = MC.bmi(w.value, h.value);
+                const bv = document.getElementById('bmiValue');
+                const bl = document.getElementById('bmiLabel');
+                if (bv) bv.textContent = b ? b.value : '—';
+                if (bl) {
+                    bl.textContent = b ? b.label : 'isi data';
+                    bl.className = 'badge ' + (b ? 'badge-teal' : 'badge-gray');
+                }
+            };
+            w.addEventListener('input', recalc);
+            h.addEventListener('input', recalc);
+        }
 
         MC.refreshIcons();
     }
 
-    function saveProfile(e) {
+    /* ================================================================ AKSI SIMPAN */
+    function saveDoctorProfile(e) {
+        e.preventDefault();
+        const data = MC.db.data;
+        const u = data.users.find((x) => x.id === user.id);
+        const d = data.doctors.find((x) => x.id === (u.doctorId || (user.doctorId || '')) || x.userId === u.id);
+        if (!u || !d) return MC.toast('Data dokter tidak ditemukan.', 'error');
+
+        const name = document.getElementById('doc-name').value.trim();
+        const email = document.getElementById('doc-email').value.trim();
+        const phone = document.getElementById('doc-phone').value.trim();
+        const sip = document.getElementById('doc-sip').value.trim();
+        const specId = document.getElementById('doc-spec').value;
+        const exp = parseInt(document.getElementById('doc-exp').value, 10) || 0;
+        const sched = document.getElementById('doc-sched').value.trim();
+        const about = document.getElementById('doc-about').value.trim();
+
+        if (!name) return MC.toast('Nama dokter wajib diisi.', 'error');
+        if (!sip) return MC.toast('Nomor SIP wajib diisi.', 'error');
+
+        const spec = MC.db.specById(specId);
+        const title = spec ? spec.name : 'Dokter';
+
+        u.fullName = name;
+        u.email = email;
+        u.phone = phone;
+
+        d.name = name;
+        d.title = title;
+        d.sip = sip;
+        d.specId = specId;
+        d.experience = exp;
+        d.schedule = sched;
+        d.about = about;
+
+        MC.store.write(data);
+        MC.db.log(name, 'UPDATE_DOCTOR_PROFILE', `Profil dokter ${name} berhasil diperbarui.`, 'info');
+        MC.toast('Profil dokter berhasil disimpan.', 'success');
+        render();
+    }
+
+    function toggleDoctorStatus() {
+        const data = MC.db.data;
+        const d = data.doctors.find((x) => x.id === user.doctorId || x.userId === user.id);
+        if (!d) return;
+        d.active = !d.active;
+        MC.store.write(data);
+        MC.toast(`Status praktik diubah menjadi: ${d.active ? 'Aktif (Menerima Pasien)' : 'Jeda Praktik'}`, 'info');
+        render();
+    }
+
+    function saveAdminProfile(e) {
+        e.preventDefault();
+        const data = MC.db.data;
+        const u = data.users.find((x) => x.id === user.id);
+        if (!u) return MC.toast('Pengguna tidak ditemukan.', 'error');
+
+        const name = document.getElementById('adm-name').value.trim();
+        const email = document.getElementById('adm-email').value.trim();
+        const phone = document.getElementById('adm-phone').value.trim();
+
+        if (!name) return MC.toast('Nama admin wajib diisi.', 'error');
+        if (!email) return MC.toast('Email admin wajib diisi.', 'error');
+
+        u.fullName = name;
+        u.email = email;
+        u.phone = phone;
+
+        MC.store.write(data);
+        MC.db.log(name, 'UPDATE_ADMIN_PROFILE', `Profil administrator ${name} diperbarui.`, 'info');
+        MC.toast('Profil administrator berhasil disimpan.', 'success');
+        render();
+    }
+
+    function savePatientProfile(e) {
         e.preventDefault();
         const noAllergy = document.getElementById('f-noallergy').checked;
         const allergies = noAllergy ? 'Tidak ada' : document.getElementById('f-allergies').value.trim();

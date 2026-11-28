@@ -75,6 +75,7 @@
                 <div style="display:flex;gap:.45rem;margin-top:.85rem;flex-wrap:wrap">
                   <button class="btn btn-lg" style="background:#fff;color:var(--mc-primary)" onclick="setTab('queue')">${MC.icon('inbox', 16)} Buka Antrean ${active.length + waiting.length ? `(${active.length + waiting.length})` : ''}</button>
                   <button class="btn btn-lg" style="background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.26)" onclick="toggleAvailability()">${MC.icon(doctor.active ? 'pause' : 'play', 15)} ${doctor.active ? 'Jeda Praktik' : 'Aktifkan Praktik'}</button>
+                  <a href="profile.html" class="btn btn-lg" style="background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.26)">${MC.icon('user-round', 15)} Profil Dokter</a>
                 </div>
               </div>
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:.55rem">

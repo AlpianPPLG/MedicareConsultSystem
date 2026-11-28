@@ -20,6 +20,7 @@ MC.nav = {
         { page: 'rx', href: 'doctor.html?tab=rx', icon: 'file-text', label: 'Resep Diterbitkan' },
         { group: 'Akun' },
         { page: 'schedule', href: 'doctor.html?tab=schedule', icon: 'calendar-clock', label: 'Jadwal Praktik' },
+        { page: 'profile', href: 'profile.html', icon: 'user-round', label: 'Profil Dokter' },
     ],
     admin: [
         { group: 'Operasional' },
@@ -31,6 +32,8 @@ MC.nav = {
         { group: 'Tata Kelola' },
         { page: 'admin-audit', href: 'admin-audit.html', icon: 'shield-check', label: 'Audit & Keamanan' },
         { page: 'admin-settings', href: 'admin-settings.html', icon: 'settings', label: 'Pengaturan Sistem' },
+        { group: 'Akun' },
+        { page: 'profile', href: 'profile.html', icon: 'user-round', label: 'Profil Saya' },
     ],
 };
 
@@ -165,7 +168,7 @@ MC.mountShell = function (config) {
                   <div style="font-size:.78rem;font-weight:800">${MC.escape(user.fullName)}</div>
                   <div style="font-size:.66rem;color:var(--mc-muted)">${MC.escape(user.email)}</div>
                 </div>
-                <a href="${role === 'patient' ? 'profile.html' : home}" style="display:flex;align-items:center;gap:.5rem;padding:.6rem .85rem;font-size:.74rem;font-weight:650;color:var(--mc-body);text-decoration:none">${MC.icon('user-round', 15)} Profil Saya</a>
+                <a href="profile.html" style="display:flex;align-items:center;gap:.5rem;padding:.6rem .85rem;font-size:.74rem;font-weight:650;color:var(--mc-body);text-decoration:none">${MC.icon('user-round', 15)} Profil Saya</a>
                 <button type="button" onclick="MC.resetDemo()" style="display:flex;align-items:center;gap:.5rem;padding:.6rem .85rem;font-size:.74rem;font-weight:650;color:var(--mc-body);background:none;border:0;width:100%;cursor:pointer;text-align:left">${MC.icon('rotate-ccw', 15)} Reset Data Demo</button>
                 <button type="button" onclick="MC.logout()" style="display:flex;align-items:center;gap:.5rem;padding:.6rem .85rem;font-size:.74rem;font-weight:650;color:#B92C2C;background:none;border:0;width:100%;cursor:pointer;text-align:left;border-top:1px solid var(--mc-line)">${MC.icon('log-out', 15)} Keluar</button>
               </div>
