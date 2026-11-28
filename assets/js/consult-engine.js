@@ -51,6 +51,119 @@ MC.engine = (function () {
         return doctors[0] || MC.db.data.doctors.find((d) => d.active) || null;
     }
 
+    function recommendDoctors(complaint, symptomIds, patientUser) {
+        const data = MC.db.data;
+        const cls = classify(complaint, symptomIds);
+        const targetSpec = MC.db.specById(cls.specId) || { id: 'sp-umum', name: 'Dokter Umum', short: 'Umum' };
+
+        const age = patientUser && patientUser.patient ? MC.age(patientUser.patient.dob) : null;
+        const isChild = age !== null && age < 12;
+
+        const activeDocs = data.doctors.filter((d) => d.active);
+
+        const scored = activeDocs.map((d) => {
+            const dSpec = MC.db.specById(d.specId) || { name: 'Dokter Umum', short: 'Umum' };
+            let score = (d.rating || 4.5) * 10 + (d.experience || 0);
+            let isPrimary = false;
+            let matchBadge = 'Dokter Tersedia';
+            let matchType = 'other';
+            let matchReason = '';
+
+            if (isChild && d.specId === 'sp-anak') {
+                score += 200;
+                isPrimary = true;
+                matchType = 'primary';
+                matchBadge = 'Rekomendasi Utama • Spesialis Anak';
+                matchReason = `Sangat direkomendasikan untuk pasien usia anak (${age} tahun).`;
+            } else if (d.specId === cls.specId) {
+                score += 150;
+                isPrimary = true;
+                matchType = 'primary';
+                matchBadge = `Rekomendasi Utama • ${dSpec.short}`;
+                matchReason = `Keahlian tepat menangani ${cls.reason || 'keluhan yang dialami'}.`;
+            } else if (d.specId === 'sp-umum') {
+                score += 75;
+                matchType = 'general';
+                matchBadge = 'Dokter Umum • Praktik Terbuka';
+                matchReason = 'Penanganan menyeluruh keluhan harian dan penilaian awal.';
+            } else {
+                score += 30;
+                matchType = 'related';
+                matchBadge = `Spesialis • ${dSpec.short}`;
+                matchReason = 'Pilihan dokter spesialis lain yang siap melayani.';
+            }
+
+            return {
+                id: d.id,
+                name: d.name,
+                title: d.title,
+                specId: d.specId,
+                specName: dSpec.name,
+                specShort: dSpec.short,
+                rating: d.rating || 4.8,
+                experience: d.experience || 5,
+                patients: d.patients || 500,
+                schedule: d.schedule || 'Senin–Jumat, 09:00–15:00',
+                about: d.about || '',
+                score,
+                isPrimary,
+                matchType,
+                matchBadge,
+                matchReason,
+            };
+        });
+
+        scored.sort((a, b) => b.score - a.score);
+
+        const primaryMatches = scored.filter((d) => d.matchType === 'primary');
+        const generalMatches = scored.filter((d) => d.matchType === 'general');
+
+        const recs = [];
+        primaryMatches.slice(0, 2).forEach((d) => recs.push(d));
+        if (cls.specId !== 'sp-umum' && generalMatches.length) {
+            recs.push(generalMatches[0]);
+        }
+        scored.forEach((d) => {
+            if (recs.length < 3 && !recs.some((r) => r.id === d.id)) {
+                recs.push(d);
+            }
+        });
+
+        return {
+            targetSpec,
+            reason: cls.reason,
+            isChild,
+            recommendations: recs,
+            allDoctors: scored,
+        };
+    }
+
+    function createRecommendationMessage(session, user) {
+        const textToAnalyze = (session.complaint || '') + ' ' + (session.triageSummary || '');
+        const patientUser = user || (MC.db && MC.db.userById ? MC.db.userById(session.patientId) : null);
+        const recData = recommendDoctors(textToAnalyze, session.symptomIds, patientUser);
+        const specName = recData.targetSpec ? recData.targetSpec.name : 'Dokter Spesialis';
+
+        const text = `Terima kasih atas penjelasan yang Anda berikan. Saya telah menyelesaikan asesmen awal keluhan Anda. Berdasarkan gejala yang teridentifikasi, sesi konsultasi ini paling tepat dilanjutkan dengan dokter di bidang **${specName}** atau dokter umum terkait.
+
+Berikut rekomendasi pilihan dokter terbaik yang siap melanjutkan sesi konsultasi Anda. Silakan pilih dokter yang Anda inginkan:`;
+
+        return {
+            id: MC.uid('msg'),
+            sender: 'triage',
+            text,
+            at: new Date().toISOString(),
+            meta: {
+                type: 'doctor_recommendations',
+                specId: recData.targetSpec.id,
+                specName: recData.targetSpec.name,
+                reason: recData.reason,
+                recommendations: recData.recommendations,
+                allDoctors: recData.allDoctors,
+            },
+        };
+    }
+
     /* ---------------------------------------------------------- messages */
     function push(session, sender, text, meta) {
         const data = MC.db.data;
@@ -76,17 +189,23 @@ MC.engine = (function () {
         const spec = MC.db.specById(MC.engine.classify(session.complaint, session.symptomIds).specId);
         const questions = [
             `Halo ${session.patientName.split(' ')[0]}, saya Asisten Triage Medicare. Terima kasih sudah menceritakan keluhan Anda. Sudah berapa lama keluhan ini berlangsung, dan apakah memberat saat beraktivitas?`,
-            `Baik, saya catat. Apakah Anda sudah mencoba obat atau tindakan apa pun sebelumnya? Dan apakah ada riwayat alergi obat yang perlu kami perhatikan?`,
-            `Terima kasih. Keluhan Anda mengarah ke area ${spec ? spec.short : 'umum'}. Saya akan meneruskan sesi ini ke ${spec ? spec.name : 'dokter umum'} untuk anamnesis lebih lanjut.`,
+            `Baik, saya catat. Apakah Anda sudah mencoba obat atau tindakan apa pun sebelumnya? Dan apakah ada riwayat alergi obat atau penyakit bawaan yang perlu kami perhatikan?`,
+            `Terima kasih. Berdasarkan penjelasan Anda, keluhan ini mengarah ke bidang ${spec ? spec.name : 'dokter umum'}. Saya telah menyusun sugesti rekomendasi dokter yang sesuai untuk Anda.`,
         ];
         return questions[Math.min(n, questions.length - 1)];
     }
 
-    function handover(session, specId) {
+    function handover(session, doctorIdOrSpecId) {
         const data = MC.db.data;
         const s = data.sessions.find((x) => x.id === session.id);
         if (!s) return null;
-        const doc = doctorForSpec(specId);
+
+        // Cek apakah parameter berupa id dokter langsung
+        let doc = data.doctors.find((d) => d.id === doctorIdOrSpecId && d.active);
+        // Jika bukan, cari dokter berdasarkan spesialisasi
+        if (!doc) doc = doctorForSpec(doctorIdOrSpecId);
+        // Fallback ke dokter aktif mana pun
+        if (!doc) doc = data.doctors.find((d) => d.active) || null;
         if (!doc) return null;
 
         s.doctorId = doc.id;
@@ -97,13 +216,13 @@ MC.engine = (function () {
         s.messages.push({
             id: MC.uid('msg'),
             sender: 'system',
-            text: `Sesi dialihkan ke ${doc.name} — ${doc.title}.`,
+            text: `Sesi berhasil diteruskan ke ${doc.name} — ${doc.title}. Rekam triage dan keluhan Anda telah diserahkan.`,
             at: new Date().toISOString(),
         });
         s.messages.push({
             id: MC.uid('msg'),
             sender: 'doctor',
-            text: `Halo ${session.patientName.split(' ')[0]}, saya ${doc.name}. Saya sudah membaca rangkuman keluhan Anda: "${s.triageSummary}". Saya akan membantu menelusuri kondisi Anda. Boleh dijelaskan bagaimana keluhan berkembang dari hari ke hari, dan apakah ada faktor yang memperberat?`,
+            text: `Halo ${session.patientName.split(' ')[0]}, saya ${doc.name}. Saya sudah membaca rangkuman keluhan Anda: "${s.triageSummary}". Saya akan membantu menelusuri kondisi Anda lebih mendalam. Boleh dijelaskan bagaimana keluhan berkembang dari hari ke hari, dan apakah ada faktor yang memperberat?`,
             at: new Date().toISOString(),
         });
 
@@ -357,5 +476,7 @@ MC.engine = (function () {
         allergyConflict,
         push,
         PLAYBOOK,
+        recommendDoctors,
+        createRecommendationMessage,
     };
 })();

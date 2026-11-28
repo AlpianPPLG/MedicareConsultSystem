@@ -149,6 +149,7 @@
         const isEmergency = session.status === 'EMERGENCY_REFERRED';
         const isDone = session.status === 'COMPLETED';
         const canEnd = session.status === 'IN_CHAT' && MC.engine.canFinalize(session);
+        const hasRec = session.messages.some((m) => m.meta && m.meta.type === 'doctor_recommendations');
 
         ctx.content.innerHTML = `
         <div class="fade-up" style="max-width:900px;margin:0 auto">
@@ -166,11 +167,11 @@
                   ${session.status === 'IN_CHAT' || session.status === 'IN_TRIAGE' ? `<span style="width:6px;height:6px;border-radius:999px;background:#2FA394;display:inline-block"></span>` : ''}
                 </div>
                 <div style="font-size:.66rem;color:var(--mc-muted)">
-                  ${isEmergency ? 'Rujukan darurat — alur bot dihentikan' : doc ? MC.escape(spec ? spec.name : doc.title) : 'Bot Penengah Triage'}
+                  ${isEmergency ? 'Rujukan darurat — alur bot dihentikan' : doc ? MC.escape(spec ? spec.name : doc.title) : hasRec ? 'Bot Penengah • Rekomendasi Dokter Tersedia' : 'Bot Penengah Triage'}
                 </div>
               </div>
               <div style="display:flex;align-items:center;gap:.35rem;flex-wrap:wrap">
-                ${MC.badgeFor(session.status)}
+                ${session.status === 'IN_TRIAGE' && hasRec ? '<span class="badge badge-teal">Pilih Dokter</span>' : MC.badgeFor(session.status)}
                 <span class="badge badge-gray">${MC.escape(session.code)}</span>
               </div>
             </div>
@@ -204,20 +205,27 @@
                           </div>
                         </div>`
                       : `<div style="display:flex;gap:.5rem;align-items:flex-end">
-                          <textarea id="chatInput" class="textarea" rows="1" placeholder="Ketik balasan Anda..." style="min-height:44px;max-height:130px;padding:.65rem .85rem"></textarea>
+                          <textarea id="chatInput" class="textarea" rows="1" placeholder="${session.status === 'IN_TRIAGE' && hasRec ? 'Pilih kartu dokter di atas, atau ketik nama dokter / pesan...' : 'Ketik balasan Anda...'}" style="min-height:44px;max-height:130px;padding:.65rem .85rem"></textarea>
                           <button class="btn btn-primary" id="sendBtn" onclick="sendMessage()" style="padding:.68rem .9rem" aria-label="Kirim">${MC.icon('send', 16)}</button>
                         </div>
                         <div style="display:flex;justify-content:space-between;margin-top:.4rem;gap:.5rem;flex-wrap:wrap">
-                          <span class="hint">Dokter tidak meresepkan obat keras. Tekan Enter untuk kirim.</span>
+                          <span class="hint">${session.status === 'IN_TRIAGE' && hasRec ? 'Klik "Pilih Dokter Ini" pada kartu dokter untuk langsung terhubung.' : 'Dokter tidak meresepkan obat keras. Tekan Enter untuk kirim.'}</span>
                           ${canEnd ? `<button class="btn btn-soft btn-sm" onclick="finishConsultation()">${MC.icon('check-check', 13)} Selesaikan Konsultasi</button>` : ''}
                         </div>`
               }
             </div>
           </div>
 
-          ${session.status === 'IN_TRIAGE' ? `<div class="card-flat" style="margin-top:.8rem;padding:.75rem .9rem;display:flex;gap:.55rem;align-items:center;background:#F4FBF9">
-            <span style="color:var(--mc-primary)">${MC.icon('info', 16)}</span>
-            <p style="font-size:.71rem;color:var(--mc-body);line-height:1.5">Bot Penengah sedang mengklarifikasi keluhan Anda. Setelah cukup, sesi otomatis dialihkan ke dokter spesialis yang sesuai.</p>
+          ${session.status === 'IN_TRIAGE' ? `<div class="card-flat" style="margin-top:.8rem;padding:.75rem .9rem;display:flex;gap:.55rem;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#F4FBF9">
+            <div style="display:flex;gap:.55rem;align-items:center">
+              <span style="color:var(--mc-primary)">${MC.icon(hasRec ? 'sparkles' : 'info', 16)}</span>
+              <p style="font-size:.71rem;color:var(--mc-body);line-height:1.5">
+                ${hasRec
+                    ? '<b>Rekomendasi dokter telah disiapkan.</b> Silakan pilih dokter di atas untuk melanjutkan sesi konsultasi langsung.'
+                    : 'Bot Penengah sedang mengklarifikasi keluhan Anda untuk memberikan sugesti rekomendasi dokter yang paling sesuai.'}
+              </p>
+            </div>
+            ${!hasRec ? `<button class="btn btn-outline btn-xs" onclick="requestRecommendations()" style="font-size:.68rem">${MC.icon('sparkles', 12)} Rekomendasikan Sekarang</button>` : ''}
           </div>` : ''}
         </div>`;
 
@@ -239,6 +247,68 @@
         MC.refreshIcons();
     }
 
+    function formatTriageText(text) {
+        return MC.escape(text || '')
+            .replace(/\*\*(.*?)\*\*/g, '<b>$1</b>')
+            .replace(/\n\n/g, '<br><br>')
+            .replace(/\n/g, '<br>');
+    }
+
+    function renderDoctorCard(doc, session, isHandedOver, selectedDocId) {
+        const isSelected = isHandedOver && selectedDocId === doc.id;
+        const isOtherSelected = isHandedOver && selectedDocId && selectedDocId !== doc.id;
+
+        return `
+        <div class="card" style="border:1.5px solid ${isSelected ? 'var(--mc-primary)' : '#E4ECEA'};background:${isSelected ? '#F4FBF9' : '#fff'};border-radius:14px;padding:.85rem;display:flex;flex-direction:column;justify-content:space-between;gap:.6rem;transition:all .18s;box-shadow:0 2px 8px rgba(13,110,101,0.04)">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:.4rem;margin-bottom:.45rem">
+              <span class="badge ${doc.matchType === 'primary' ? 'badge-teal' : doc.matchType === 'general' ? 'badge-blue' : 'badge-gray'}" style="font-size:.58rem;font-weight:750">
+                ${MC.escape(doc.matchBadge)}
+              </span>
+              <span style="font-size:.65rem;color:#A9640F;font-weight:800;display:inline-flex;align-items:center;gap:.2rem">
+                ⭐ ${doc.rating ? doc.rating.toFixed(1) : '4.9'}
+              </span>
+            </div>
+            <div style="display:flex;gap:.55rem;align-items:center;margin-bottom:.45rem">
+              <div style="position:relative">
+                ${MC.avatarHtml(doc.name, 40)}
+                <span style="position:absolute;bottom:0;right:0;width:9px;height:9px;border-radius:999px;background:#2FA394;border:1.5px solid #fff"></span>
+              </div>
+              <div style="min-width:0;flex:1">
+                <div style="font-size:.82rem;font-weight:800;color:var(--mc-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${MC.escape(doc.name)}</div>
+                <div style="font-size:.66rem;color:var(--mc-muted);line-height:1.3">${MC.escape(doc.title)}</div>
+              </div>
+            </div>
+            <p style="font-size:.67rem;color:var(--mc-body);line-height:1.4;margin-bottom:.45rem;background:#F8FBFA;padding:.35rem .5rem;border-radius:8px;border:1px solid #EBF1EF">
+              ${MC.escape(doc.matchReason || doc.about || 'Siap melayani konsultasi klinis lanjutan.')}
+            </p>
+            <div style="display:flex;justify-content:space-between;font-size:.61rem;color:var(--mc-muted);font-weight:600">
+              <span>${doc.experience || 5} th pengalaman</span>
+              <span>${doc.patients ? doc.patients.toLocaleString('id-ID') : 500}+ pasien</span>
+            </div>
+            <div style="font-size:.6rem;color:var(--mc-muted);margin-top:.25rem;display:flex;align-items:center;gap:.3rem">
+              <span style="color:var(--mc-primary)">${MC.icon('calendar', 11)}</span>
+              <span>${MC.escape(doc.schedule)}</span>
+            </div>
+          </div>
+          <div style="margin-top:.4rem">
+            ${
+              isSelected
+                ? `<button type="button" class="btn btn-soft btn-sm" disabled style="width:100%;justify-content:center;background:#E8F4F2;color:var(--mc-primary);font-weight:800;cursor:default">
+                    ${MC.icon('check-circle', 14)} Dokter Terpilih
+                  </button>`
+                : isOtherSelected
+                ? `<button type="button" class="btn btn-ghost btn-sm" disabled style="width:100%;justify-content:center;opacity:.5;cursor:not-allowed">
+                    Sesi Dialihkan
+                  </button>`
+                : `<button type="button" class="btn btn-primary btn-sm" onclick="chooseDoctor('${session.id}', '${doc.id}')" style="width:100%;justify-content:center;font-weight:750">
+                    ${MC.icon('stethoscope', 13)} Pilih Dokter Ini ${MC.icon('arrow-right', 13)}
+                  </button>`
+            }
+          </div>
+        </div>`;
+    }
+
     function bubble(m, session) {
         const self = m.sender === 'patient';
         const isSystem = m.sender === 'system';
@@ -253,6 +323,51 @@
         const avatar = self ? MC.avatarHtml(session.patientName, 28) : isTriage
             ? `<span class="avatar" style="width:28px;height:28px;background:#E8F4F2;color:#0D6E65">${MC.icon('activity', 14)}</span>`
             : MC.avatarHtml(name, 28);
+
+        // Rekomendasi Dokter khusus
+        if (m.meta && m.meta.type === 'doctor_recommendations') {
+            const recs = m.meta.recommendations || [];
+            const allDocs = m.meta.allDoctors || [];
+            const isHandedOver = session.status === 'IN_CHAT' || session.status === 'COMPLETED';
+            const selectedDocId = session.doctorId;
+            const recId = m.id;
+
+            return `<div class="bubble-row" style="justify-content:flex-start">
+              ${avatar}
+              <div style="max-width:min(94%,740px);width:100%">
+                <div style="font-size:.62rem;color:var(--mc-muted);font-weight:750;margin-bottom:.2rem">${MC.escape(name)} • ${MC.fmtTime(m.at)}</div>
+                <div class="bubble bubble-bot" style="border-radius:18px;max-width:100%;color:var(--mc-ink);background:#F3FAF8;border-color:#CFEAE4">
+                  <div style="font-size:.82rem;line-height:1.6;margin-bottom:.8rem;color:var(--mc-ink)">${formatTriageText(m.text)}</div>
+
+                  <!-- Recommendation Header Banner -->
+                  <div style="background:#fff;border:1px solid #D1ECE6;border-radius:12px;padding:.65rem .85rem;margin-bottom:.75rem;display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap">
+                    <div style="display:flex;align-items:center;gap:.45rem">
+                      <span style="color:var(--mc-primary);display:inline-flex">${MC.icon('sparkles', 16)}</span>
+                      <span style="font-size:.75rem;font-weight:800;color:var(--mc-primary-dark)">Spesialisasi Terkait: <span style="color:var(--mc-primary)">${MC.escape(m.meta.specName || 'Dokter Spesialis')}</span></span>
+                    </div>
+                    <span class="badge badge-teal" style="font-size:.6rem;padding:.15rem .45rem">${recs.length} Pilihan Dokter Rekomendasi</span>
+                  </div>
+
+                  <!-- Cards Grid -->
+                  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:.65rem" id="rec-grid-${recId}">
+                    ${recs.map((d) => renderDoctorCard(d, session, isHandedOver, selectedDocId)).join('')}
+                  </div>
+
+                  <!-- Toggle Other Doctors -->
+                  ${allDocs.length > recs.length ? `
+                  <div style="margin-top:.75rem;text-align:center">
+                    <button type="button" class="btn btn-ghost btn-xs" style="font-size:.68rem;color:var(--mc-primary);font-weight:750" onclick="toggleMoreDoctors('${recId}')" id="btn-toggle-${recId}">
+                      ${MC.icon('users', 13)} Lihat ${allDocs.length - recs.length} dokter lain yang tersedia ${MC.icon('chevron-down', 13)}
+                    </button>
+                    <div id="more-docs-${recId}" style="display:none;margin-top:.65rem;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:.65rem;text-align:left">
+                      ${allDocs.filter(d => !recs.some(r => r.id === d.id)).map((d) => renderDoctorCard(d, session, isHandedOver, selectedDocId)).join('')}
+                    </div>
+                  </div>` : ''}
+
+                </div>
+              </div>
+            </div>`;
+        }
 
         const rxMeta = m.meta && m.meta.rxNumber;
         return `<div class="bubble-row" style="justify-content:${self ? 'flex-end' : 'flex-start'}">
@@ -430,11 +545,29 @@
 
             if (s.status === 'IN_TRIAGE') {
                 const triageTurns = s.messages.filter((m) => m.sender === 'triage').length;
-                if (triageTurns >= 3) {
-                    const cls = MC.engine.classify(s.complaint + ' ' + text, s.symptomIds);
-                    s.triageSummary = s.complaint;
-                    MC.statWrite();
-                    MC.engine.handover(s, cls.specId);
+                const hasRec = s.messages.some((m) => m.meta && m.meta.type === 'doctor_recommendations');
+
+                if (hasRec) {
+                    const lowerText = text.toLowerCase();
+                    const activeDoctors = MC.db.data.doctors.filter((d) => d.active);
+                    const matchedDoc = activeDoctors.find((d) => {
+                        const simpleName = d.name.toLowerCase().replace(/^(dr\.|drg\.)\s*/i, '').split(',')[0].trim();
+                        return lowerText.indexOf(simpleName) !== -1 || lowerText.indexOf(d.name.toLowerCase()) !== -1;
+                    });
+
+                    if (matchedDoc) {
+                        chooseDoctor(s.id, matchedDoc.id);
+                        return;
+                    }
+
+                    if (/rekomendasi|pilihan|dokter lain|ganti/i.test(lowerText)) {
+                        sendDoctorRecommendations(s.id);
+                    } else {
+                        MC.engine.push(s, 'triage', 'Silakan klik tombol "Pilih Dokter Ini" pada kartu dokter di atas untuk melanjutkan konsultasi langsung dengan dokter yang Anda inginkan, atau sampaikan bila ada preferensi dokter tertentu.');
+                    }
+                } else if (triageTurns >= 2 || /rekomendasi|pilih dokter|siapa dokter/i.test(text)) {
+                    s.triageSummary = s.complaint + (text ? '. Tambahan: ' + text : '');
+                    sendDoctorRecommendations(s.id);
                 } else {
                     MC.engine.push(s, 'triage', MC.engine.triageReply(s));
                 }
@@ -477,6 +610,99 @@
                 tr.innerHTML = typingBubble(MC.db.data.sessions.find((s) => s.id === state.sessionId));
                 scrollChat();
             }
+        }
+    }
+
+    function chooseDoctor(sessionId, doctorId) {
+        if (state.busy) return;
+        const session = MC.db.data.sessions.find((s) => s.id === sessionId);
+        if (!session) return;
+        if (session.status !== 'IN_TRIAGE' && session.doctorId) {
+            MC.toast('Sesi ini sudah dialihkan ke dokter.', 'info');
+            return;
+        }
+        const doc = MC.db.data.doctors.find((d) => d.id === doctorId);
+        if (!doc) {
+            MC.toast('Dokter tidak ditemukan.', 'error');
+            return;
+        }
+
+        state.busy = true;
+        MC.engine.push(session, 'patient', `Saya memilih berkonsultasi lebih lanjut dengan ${doc.name} (${doc.title}).`);
+
+        const list = document.getElementById('msgList');
+        if (list) {
+            const fresh = MC.db.data.sessions.find((s) => s.id === sessionId);
+            list.innerHTML = fresh.messages.map((m) => bubble(m, fresh)).join('');
+            scrollChat();
+        }
+
+        const tr = document.getElementById('typingRow');
+        if (tr) {
+            tr.style.display = 'block';
+            tr.innerHTML = `<div class="bubble-row" style="justify-content:flex-start">
+              ${MC.avatarHtml(doc.name, 28)}
+              <div class="bubble bubble-doctor" style="display:flex;align-items:center;gap:.4rem">
+                <span class="typing-dots"><i></i><i></i><i></i></span>
+                <span style="font-size:.68rem;color:var(--mc-muted)">Menghubungkan ke ${MC.escape(doc.name)}...</span>
+              </div>
+            </div>`;
+            scrollChat();
+        }
+
+        setTimeout(() => {
+            const s = MC.db.data.sessions.find((x) => x.id === sessionId);
+            if (!s) return;
+            MC.engine.handover(s, doc.id);
+            state.busy = false;
+            render();
+            MC.toast(`Berhasil terhubung dengan ${doc.name}.`, 'success');
+        }, 900);
+    }
+
+    function sendDoctorRecommendations(sessionId) {
+        const s = MC.db.data.sessions.find((x) => x.id === sessionId);
+        if (!s) return;
+        const lastMsg = s.messages[s.messages.length - 1];
+        if (lastMsg && lastMsg.meta && lastMsg.meta.type === 'doctor_recommendations') return;
+
+        const recMsg = MC.engine.createRecommendationMessage(s, user);
+        s.messages.push(recMsg);
+        MC.store.write(MC.db.data);
+    }
+
+    function requestRecommendations() {
+        if (state.busy) return;
+        const s = MC.db.data.sessions.find((x) => x.id === state.sessionId);
+        if (!s || s.status !== 'IN_TRIAGE') return;
+
+        state.busy = true;
+        const tr = document.getElementById('typingRow');
+        if (tr) {
+            tr.style.display = 'block';
+            tr.innerHTML = typingBubble(s);
+            scrollChat();
+        }
+
+        setTimeout(() => {
+            sendDoctorRecommendations(s.id);
+            state.busy = false;
+            render();
+            MC.refreshIcons();
+        }, 650);
+    }
+
+    function toggleMoreDoctors(recId) {
+        const el = document.getElementById('more-docs-' + recId);
+        const btn = document.getElementById('btn-toggle-' + recId);
+        if (!el) return;
+        const isHidden = el.style.display === 'none' || !el.style.display;
+        el.style.display = isHidden ? 'grid' : 'none';
+        if (btn) {
+            btn.innerHTML = isHidden
+                ? `${MC.icon('chevron-up', 13)} Sembunyikan dokter lain`
+                : `${MC.icon('users', 13)} Lihat dokter lain yang tersedia ${MC.icon('chevron-down', 13)}`;
+            MC.refreshIcons();
         }
     }
 

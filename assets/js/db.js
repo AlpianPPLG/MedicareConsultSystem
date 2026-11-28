@@ -182,12 +182,14 @@ function seed() {
 
     const doctors = [
         { id: 'doc-farah', userId: 'usr-doc-farah', name: 'dr. Farah, Sp.P', title: 'Spesialis Pulmonologi & Respirasi', specId: 'sp-pulmo', sip: 'SIP.440/129/SP-P/2026', avatar: '', experience: 9, rating: 4.9, patients: 1240, about: 'Fokus pada penyakit paru obstruktif, infeksi saluran napas, dan edukasi berhenti merokok.', active: true, schedule: 'Senin–Jumat, 09:00–14:00' },
+        { id: 'doc-ratna', userId: 'usr-doc-ratna', name: 'dr. Ratna Dewi, Sp.P', title: 'Spesialis Pulmonologi & Respirasi', specId: 'sp-pulmo', sip: 'SIP.440/150/SP-P/2026', avatar: '', experience: 11, rating: 4.9, patients: 1420, about: 'Konsultasi asma, batuk lama, infeksi saluran napas, dan rehabilitasi pernapasan.', active: true, schedule: 'Senin–Kamis, 13:00–18:00' },
         { id: 'doc-hendra', userId: 'usr-doc-hendra', name: 'dr. Hendra, Sp.PD', title: 'Spesialis Penyakit Dalam (Gastroenterologi)', specId: 'sp-gi', sip: 'SIP.440/131/SP-PD/2026', avatar: '', experience: 12, rating: 4.8, patients: 1685, about: 'Menangani GERD, gastritis, gangguan pencernaan fungsional, dan diare akut.', active: true, schedule: 'Senin–Sabtu, 10:00–16:00' },
+        { id: 'doc-siti-sp', userId: 'usr-doc-siti-sp', name: 'dr. Siti Aminah, Sp.PD', title: 'Spesialis Penyakit Dalam (Gastroenterologi)', specId: 'sp-gi', sip: 'SIP.440/152/SP-PD/2026', avatar: '', experience: 8, rating: 4.8, patients: 1150, about: 'Penanganan dispepsia, GERD, nyeri lambung kronis, dan gangguan metabolisme.', active: true, schedule: 'Senin–Jumat, 08:00–14:00' },
         { id: 'doc-annisa', userId: 'usr-doc-annisa', name: 'dr. Annisa, Sp.DV', title: 'Spesialis Dermatologi & Venereologi', specId: 'sp-derma', sip: 'SIP.440/134/SP-DV/2026', avatar: '', experience: 7, rating: 4.9, patients: 980, about: 'Dermatitis alergi, urtikaria, infeksi kulit, dan perawatan jerawat meradang.', active: true, schedule: 'Selasa–Sabtu, 13:00–19:00' },
         { id: 'doc-reza', userId: 'usr-doc-reza', name: 'dr. Reza', title: 'Dokter Umum', specId: 'sp-umum', sip: 'SIP.440/140/DU/2026', avatar: '', experience: 5, rating: 4.7, patients: 2210, about: 'Keluhan umum harian, edukasi pola hidup, dan rujukan tepat waktu.', active: true, schedule: 'Setiap hari, 07:00–21:00' },
+        { id: 'doc-dimas', userId: 'usr-doc-dimas', name: 'dr. Dimas', title: 'Dokter Umum (Telemedicine)', specId: 'sp-umum', sip: 'SIP.440/145/DU/2026', avatar: '', experience: 4, rating: 4.6, patients: 640, about: 'Konsultasi cepat keluhan ringan dan tindak lanjut obat.', active: true, schedule: 'Setiap hari, 08:00–16:00' },
         { id: 'doc-budi', userId: 'usr-doc-budi', name: 'dr. Budi, Sp.JP', title: 'Spesialis Jantung & Pembuluh Darah', specId: 'sp-jantung', sip: 'SIP.440/137/SP-JP/2026', avatar: '', experience: 15, rating: 4.9, patients: 760, about: 'Palpitasi, hipertensi, pencegahan risiko kardiovaskular.', active: true, schedule: 'Senin–Jumat, 08:00–13:00' },
         { id: 'doc-maya', userId: 'usr-doc-maya', name: 'dr. Maya, Sp.A', title: 'Spesialis Anak', specId: 'sp-anak', sip: 'SIP.440/142/SP-A/2026', avatar: '', experience: 10, rating: 4.9, patients: 1430, about: 'Kesehatan anak, demam, tumbuh kembang, dan imunisasi.', active: true, schedule: 'Senin–Sabtu, 09:00–15:00' },
-        { id: 'doc-dimas', userId: 'usr-doc-dimas', name: 'dr. Dimas', title: 'Dokter Umum (Telemedicine)', specId: 'sp-umum', sip: 'SIP.440/145/DU/2026', avatar: '', experience: 4, rating: 4.6, patients: 640, about: 'Konsultasi cepat keluhan ringan dan tindak lanjut obat.', active: false, schedule: 'Akhir pekan, 08:00–12:00' },
     ];
 
     const users = [
@@ -528,6 +530,25 @@ MC.store = {
         if (!data) {
             data = seed();
             MC.store.write(data);
+        } else {
+            // Sinkronisasi dokter baru jika data lokal berasal dari seed versi sebelumnya
+            const seeded = seed();
+            let changed = false;
+            seeded.doctors.forEach((sd) => {
+                const existing = data.doctors.find((d) => d.id === sd.id);
+                if (!existing) {
+                    data.doctors.push(sd);
+                    const su = seeded.users.find((u) => u.id === sd.userId);
+                    if (su && !data.users.some((u) => u.id === su.id)) {
+                        data.users.push(su);
+                    }
+                    changed = true;
+                } else if (!existing.active && sd.active && sd.id === 'doc-dimas') {
+                    existing.active = true;
+                    changed = true;
+                }
+            });
+            if (changed) MC.store.write(data);
         }
         return data;
     },
